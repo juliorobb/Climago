@@ -778,19 +778,29 @@ async function loadOfficialAlerts(){
     if(requestId!==smnAlertsRequest)return;
     const cap=payload?.cap;
     if(!cap||!Array.isArray(cap.alerts))throw new Error("El servicio no devolvió una respuesta CAP válida.");
-    const alerts=cap.alerts.map(item=>({
-      ...item,
-      messageType:item.msgType||item.messageType||"",
-      areaDesc:(Array.isArray(item.areas)?item.areas.map(area=>area.description||"").filter(Boolean):[]).join(" · "),
-      areas:(Array.isArray(item.areas)?item.areas:[]).map(area=>{
-        const coordinates=area?.geometry?.coordinates;
-        const polygons=Array.isArray(coordinates)?coordinates.flatMap(polygon=>
-          Array.isArray(polygon)?polygon.filter(Array.isArray):[]
-        ):[];
-        return {...area,polygons,circles:Array.isArray(area?.circles)?area.circles:[]};
-      }),
-      dataStale:false
-    }));
+    const checkedAt=cap.generatedAt||payload.testedAt||"";
+    const alerts=cap.alerts.map(item=>{
+      const starts=[item.effective,item.onset].map(value=>value?Date.parse(value):NaN).filter(Number.isFinite);
+      const start=starts.length?Math.max(...starts):NaN;
+      const expiry=item.expires?Date.parse(item.expires):NaN;
+      const capIsPublic=String(item.status||"").toLowerCase()==="actual"&&String(item.scope||"").toLowerCase()==="public";
+      const state=!capIsPublic||!Number.isFinite(expiry)?"unconfirmed":expiry<=Date.now()?"expired":Number.isFinite(start)&&start>Date.now()?"scheduled":"active";
+      return {
+        ...item,
+        state,
+        messageType:item.msgType||item.messageType||"",
+        lastSeen:checkedAt,
+        areaDesc:(Array.isArray(item.areas)?item.areas.map(area=>area.description||"").filter(Boolean):[]).join(" · "),
+        areas:(Array.isArray(item.areas)?item.areas:[]).map(area=>{
+          const coordinates=area?.geometry?.coordinates;
+          const polygons=Array.isArray(coordinates)?coordinates.flatMap(polygon=>
+            Array.isArray(polygon)?polygon.filter(Array.isArray):[]
+          ):[];
+          return {...area,polygons,circles:Array.isArray(area?.circles)?area.circles:[]};
+        }),
+        dataStale:false
+      };
+    });
     const classified=alerts.map(alert=>({alert,geo:getSmnGeographicStatus(alert,coords)}));
     const localAlerts=classified.filter(item=>item.geo==="local").map(item=>item.alert);
     const unverified=classified.filter(item=>item.geo==="unverifiable").map(item=>item.alert);
