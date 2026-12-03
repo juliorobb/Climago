@@ -84,7 +84,13 @@ function readLocations(){
 }
 function saveLocations(list){localStorage.setItem(LOCATIONS_KEY,JSON.stringify(list));}
 function primaryId(list){const stored=localStorage.getItem(PRIMARY_KEY);return list.some(l=>l.id===stored)?stored:(list[0]?.id||"");}
-function setPrimary(id){localStorage.setItem(PRIMARY_KEY,id);renderLocations();}
+function setPrimary(id){
+  localStorage.setItem(PRIMARY_KEY,id);
+  renderLocations();
+  const selected=getSelectedCoordinates();
+  loadWeather(selected.lat,selected.lon,selected.name);
+  updateSavedPushLocation();
+}
 function updateCurrentLocationLabel(list){
   const primary=list.find(l=>l.id===primaryId(list));
   document.getElementById("current-location-label").textContent=primary?`${primary.name} ▾`:"Agregar ubicación ▾";
@@ -133,7 +139,7 @@ document.getElementById("use-location").addEventListener("click",()=>{
     if(!localStorage.getItem(PRIMARY_KEY)||!list.some(l=>l.id===localStorage.getItem(PRIMARY_KEY)))localStorage.setItem(PRIMARY_KEY,id);
     button.disabled=false;button.textContent="⌖ Guardar mi ubicación actual";renderLocations();
     const primary=readLocations().find(l=>l.id===primaryId(readLocations()));
-    if(primary?.id===id)loadWeather(lat,lon,"Mi ubicación actual");
+    if(primary?.id===id){loadWeather(lat,lon,"Mi ubicación actual");updateSavedPushLocation();}
     if(weatherMap){weatherMap.setView([lat,lon],10);setMapMarker(lat,lon,"Mi ubicación actual");}
     alert(`Ubicación guardada. Coordenadas: ${lat.toFixed(5)}, ${lon.toFixed(5)}.`);
   },err=>{
@@ -155,6 +161,10 @@ function base64UrlToBytes(value){
   return bytes;
 }
 async function enablePushNotifications(){
+  // La suscripción siempre queda asociada al lugar principal vigente, no a
+  // coordenadas antiguas que hayan quedado en activeCoords.
+  const selected=getSelectedCoordinates();
+  activeCoords={lat:selected.lat,lon:selected.lon,name:selected.name};
   const button=document.getElementById("push-enable-button");
   if(!("Notification" in window)){setPushStatus("Este navegador no admite notificaciones web.");return;}
   if(!("serviceWorker" in navigator)||!("PushManager" in window)){setPushStatus("Este navegador no admite notificaciones Push.");return;}
@@ -187,6 +197,24 @@ async function enablePushNotifications(){
     setPushStatus("No se pudieron activar las notificaciones: "+String(error?.message||error));
     button.textContent="Reintentar activación";
   }finally{button.disabled=false;}
+}
+async function updateSavedPushLocation(){
+  if(!("serviceWorker" in navigator)||!("Notification" in window)||Notification.permission!=="granted")return;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager?.getSubscription();
+    if(!subscription)return;
+    const selected=getSelectedCoordinates();
+    if(!Number.isFinite(selected.lat)||!Number.isFinite(selected.lon))return;
+    const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
+      method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
+      body:JSON.stringify({subscription:subscription.toJSON(),lat:selected.lat,lon:selected.lon,locationName:selected.name||"Ubicación seleccionada"})
+    });
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const saved=await response.json();
+    if(!saved.ok)throw new Error(saved.error||"No se pudo actualizar la ubicación.");
+    setPushStatus("Notificaciones activas para "+(selected.name||"tu ubicación")+".");
+  }catch(error){console.warn("No se pudo actualizar la ubicación de la suscripción Push:",error);}
 }
 document.getElementById("push-enable-button")?.addEventListener("click",enablePushNotifications);
 function pushSubscriptionLocationState(savedLocation,alertLocation){
