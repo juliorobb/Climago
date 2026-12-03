@@ -150,7 +150,7 @@ document.getElementById("use-location").addEventListener("click",()=>{
 });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 
-const PUSH_WORKER_URL="https://a6a3d4f7-climago-smn.juliorobbles01.workers.dev";
+const PUSH_WORKER_URL="https://climago-smn-automation-test.juliorobbles01.workers.dev";
 const PUSH_LOCATION_KEY="climago-push-location-v1";
 function setPushStatus(message){const el=document.getElementById("push-subscription-status");if(el)el.textContent=message;}
 function base64UrlToBytes(value){
