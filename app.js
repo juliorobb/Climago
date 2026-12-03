@@ -832,6 +832,7 @@ async function loadOfficialAlerts(){
     });
     if(!response.ok)throw new Error("El Worker de alertas respondió HTTP "+response.status);
     const contentType=response.headers.get("content-type")||"";
+    const staleCache=response.headers.get("X-ClimaGo-Data-Status")==="stale-cache";
     if(contentType&&!contentType.toLowerCase().includes("json"))throw new Error("El Worker no devolvió JSON (Content-Type: "+contentType+").");
     const payload=await response.json();
     if(requestId!==smnAlertsRequest)return;
