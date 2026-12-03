@@ -392,36 +392,47 @@ async function loadOfficialAlerts(){
   if(!activeHost||!historyHost)return;
   const requestId=++smnAlertsRequest;
   if(statusTitle)statusTitle.textContent="Consultando los últimos avisos oficiales del SMN…";
-  if(statusDetail)statusDetail.textContent="Solicitando el archivo CAP actualizado.";
+  if(statusDetail)statusDetail.textContent="Solicitando avisos CAP al Worker de prueba.";
   const button=document.getElementById("alerts-refresh");
   if(button){button.disabled=true;button.textContent="Consultando…";}
   try{
-    const response=await fetch("../data/smn-alerts.json?refresh="+Date.now(),{
-      method:"GET",cache:"no-store",headers:{"Accept":"application/json"}
-    });
-    if(!response.ok)throw new Error("El archivo de alertas respondió HTTP "+response.status);
-    const contentType=response.headers.get("content-type")||"";
-    const staleCache=response.headers.get("X-ClimaGo-Data-Status")==="stale-cache";
-    if(contentType&&!contentType.toLowerCase().includes("json"))throw new Error("El servidor no devolvió JSON (Content-Type: "+contentType+").");
+    const coords=getSelectedCoordinates();
+    const endpoint="https://integration-worker-cap-lifecycle-climago-smn.juliorobbles01.workers.dev/";
+    const url=endpoint+"?resource=alerts&lat="+encodeURIComponent(coords.lat)+"&lon="+encodeURIComponent(coords.lon);
+    const response=await fetch(url,{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
+    if(!response.ok)throw new Error("El Worker de prueba respondió HTTP "+response.status);
     const data=await response.json();
     if(requestId!==smnAlertsRequest)return;
-    if(!Array.isArray(data.alerts))throw new Error("El archivo recibido no contiene una lista de avisos válida.");
-    const alerts=data.alerts;
-    const active=alerts.filter(a=>["active","scheduled","unconfirmed"].includes(getSmnAlertState(a)));
-    const history=alerts.filter(a=>["expired","cancelled","not_currently_listed"].includes(getSmnAlertState(a)));
-    renderSmnAlerts(activeHost,active,"No se identificaron avisos vigentes entre los documentos consultados.");
-    renderSmnAlerts(historyHost,history,"No hay avisos vencidos o cancelados conservados en el historial.");
-    const coverage=data.coverage||{};
-    const complete=coverage.complete===true||data.status==="ok";
+    const cap=data.cap;
+    if(!cap||!Array.isArray(cap.activeForLocation))throw new Error("El Worker no devolvió una respuesta CAP válida.");
+    const now=Date.now();
+    const alerts=cap.activeForLocation.map(alert=>{
+      const startValue=alert.effective||alert.onset;
+      const start=startValue?Date.parse(startValue):NaN;
+      const expiry=alert.expires?Date.parse(alert.expires):NaN;
+      const state=Number.isFinite(expiry)&&expiry<=now?"expired":
+        Number.isFinite(start)?(start>now?"scheduled":"active"):"unconfirmed";
+      return {
+        ...alert,
+        state,
+        status:alert.status,
+        messageType:alert.msgType,
+        areas:Array.isArray(alert.areas)?alert.areas.map(area=>({description:area.description,affected:area.affected})):[],
+      };
+    });
+    const history=[];
+    const complete=cap.coverageComplete===true;
+    const discovered=Number(cap.feedItemsFound||0);
+    const downloaded=Number(cap.downloadedDocuments||0);
+    const failed=Number(cap.failedDocuments||0);
+    const generated=cap.generatedAt?formatSmnDate(cap.generatedAt):"fecha no informada";
+    const generatedAtMs=cap.generatedAt?Date.parse(cap.generatedAt):NaN;
+    const stale=!Number.isFinite(generatedAtMs)||(Date.now()-generatedAtMs>90*60*1000);
     const currentAlerts=alerts.filter(a=>getSmnAlertState(a)==="active").length;
     const scheduledAlerts=alerts.filter(a=>getSmnAlertState(a)==="scheduled").length;
     const unconfirmedAlerts=alerts.filter(a=>getSmnAlertState(a)==="unconfirmed").length;
-    const discovered=Number(coverage.discovered??data.discoveredDocuments??0);
-    const downloaded=Number(coverage.downloaded??data.downloadedDocuments??0);
-    const generated=data.generatedAt?formatSmnDate(data.generatedAt):"fecha no informada";
-    const generatedAtMs=data.generatedAt?Date.parse(data.generatedAt):NaN;
-    // Una fecha ausente o inválida nunca debe presentarse como información reciente.
-    const stale=!Number.isFinite(generatedAtMs)||(Date.now()-generatedAtMs>90*60*1000);
+    renderSmnAlerts(activeHost,alerts,"No se identificaron avisos vigentes que alcancen esta ubicación en los documentos procesados.");
+    renderSmnAlerts(historyHost,history,"El Worker todavía no entrega un historial de avisos vencidos o cancelados.");
     if(complete&&!stale){
       if(currentAlerts)updateHomeAlert("active",currentAlerts+" alerta"+(currentAlerts===1?" activa":"s activas"),"Tocá para consultar zonas, vigencia y recomendaciones oficiales.");
       else if(scheduledAlerts||unconfirmedAlerts)updateHomeAlert("pending","Hay avisos por confirmar","Consultá el detalle de los avisos oficiales.");
@@ -431,26 +442,23 @@ async function loadOfficialAlerts(){
     }
     if(complete){
       if(statusTitle)statusTitle.textContent=currentAlerts?"Se encontraron avisos oficiales vigentes":scheduledAlerts?"Se encontraron avisos oficiales programados":unconfirmedAlerts?"Hay avisos cuya vigencia debe confirmarse":"Sin avisos vigentes en la cobertura consultada";
-      if(statusDetail)statusDetail.textContent="Catálogo revisado dentro de la ventana reciente de "+(coverage.freshWindowHours||14)+" horas. En esta pasada se procesaron "+downloaded+" de "+(discovered||downloaded)+" documentos detectados.";
+      if(statusDetail)statusDetail.textContent="Cobertura completa: "+downloaded+" de "+discovered+" documentos descargados; "+failed+" fallidos. Ubicación: "+coords.name+".";
       if(statusPanel)statusPanel.dataset.state="complete";
     }else{
-      if(statusTitle)statusTitle.textContent=active.length?"Avisos encontrados · cobertura parcial":"No se pudo confirmar la ausencia de avisos";
-      if(statusDetail)statusDetail.textContent="Consulta parcial: "+downloaded+" documentos procesados de "+(discovered||"cantidad no informada")+" detectados. No interpretes una lista vacía como ausencia de riesgo.";
+      if(statusTitle)statusTitle.textContent=alerts.length?"Avisos encontrados · cobertura parcial":"No se pudo confirmar la ausencia de avisos";
+      if(statusDetail)statusDetail.textContent="Consulta parcial: "+downloaded+" documentos descargados de "+discovered+" detectados; "+failed+" fallidos. Una lista vacía no significa ausencia de riesgo.";
       if(statusPanel)statusPanel.dataset.state="partial";
     }
     if(stale){
       if(statusTitle)statusTitle.textContent="Datos oficiales desactualizados o sin fecha verificable";
-      if(statusDetail)statusDetail.textContent+=" La última actualización supera los 90 minutos o no tiene una fecha válida. No uses esta información para confirmar que no hay riesgo.";
+      if(statusDetail)statusDetail.textContent+=" La última consulta supera los 90 minutos o no tiene una fecha válida. No uses esta información para confirmar que no hay riesgo.";
       if(statusPanel)statusPanel.dataset.state="stale";
     }
-    if(staleCache){
-      if(statusDetail)statusDetail.textContent+=" Se está mostrando la última copia guardada en el teléfono porque no fue posible consultar el servidor.";
-    }
-    if(updated)updated.textContent="Fuente: Servicio Meteorológico Nacional · CAP. Última actualización del archivo: "+generated+".";
+    if(updated)updated.textContent="Fuente: Servicio Meteorológico Nacional · CAP, consultado mediante Worker Preview. Última consulta: "+generated+".";
     const activeCount=document.getElementById("smn-active-count");
     const historyCount=document.getElementById("smn-history-count");
-    if(activeCount)activeCount.textContent=String(active.length);
-    if(historyCount)historyCount.textContent=String(history.length);
+    if(activeCount)activeCount.textContent=String(alerts.length);
+    if(historyCount)historyCount.textContent="0";
   }catch(error){
     if(requestId!==smnAlertsRequest)return;
     updateHomeAlert("pending","No se pudieron verificar las alertas","No hay confirmación del estado oficial. Tocá para intentar nuevamente.");
@@ -459,7 +467,7 @@ async function loadOfficialAlerts(){
     if(statusPanel)statusPanel.dataset.state="error";
     renderSmnAlerts(activeHost,[],"No hay datos vigentes verificables disponibles.");
     renderSmnAlerts(historyHost,[],"No se pudo cargar el historial de avisos.");
-    if(updated)updated.textContent="No se pudo verificar la última actualización. Fuente prevista: Servicio Meteorológico Nacional · CAP.";
+    if(updated)updated.textContent="No se pudo verificar la última consulta. Fuente prevista: Servicio Meteorológico Nacional · CAP.";
   }finally{
     if(button){button.disabled=false;button.textContent="↻ Actualizar";}
   }
