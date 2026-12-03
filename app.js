@@ -150,7 +150,7 @@ document.getElementById("use-location").addEventListener("click",()=>{
 });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 
-const PUSH_WORKER_URL="https://push-notifications-infra-climago-smn.juliorobbles01.workers.dev";
+const PUSH_WORKER_URL="https://a6a3d4f7-climago-smn.juliorobbles01.workers.dev";
 const PUSH_LOCATION_KEY="climago-push-location-v1";
 function setPushStatus(message){const el=document.getElementById("push-subscription-status");if(el)el.textContent=message;}
 function base64UrlToBytes(value){
@@ -821,25 +821,45 @@ async function loadOfficialAlerts(){
   restorePushSubscriptionStatus();
   const requestId=++smnAlertsRequest;
   if(statusTitle)statusTitle.textContent="Consultando los últimos avisos oficiales del SMN…";
-  if(statusDetail)statusDetail.textContent="Solicitando el archivo CAP actualizado.";
+  if(statusDetail)statusDetail.textContent="Consultando el Worker de alertas oficiales del SMN.";
   const button=document.getElementById("alerts-refresh");
   if(button){button.disabled=true;button.textContent="Consultando…";}
   try{
-    const response=await fetch("./data/smn-alerts.json?refresh="+Date.now(),{
+    const selectedCoords=getSmnAlertLocation();
+    if(!Number.isFinite(selectedCoords.lat)||!Number.isFinite(selectedCoords.lon))throw new Error("La ubicación principal no tiene coordenadas válidas para consultar alertas.");
+    const response=await fetch(PUSH_WORKER_URL+"/?resource=alerts&lat="+encodeURIComponent(selectedCoords.lat)+"&lon="+encodeURIComponent(selectedCoords.lon),{
       method:"GET",cache:"no-store",headers:{"Accept":"application/json"}
     });
-    if(!response.ok)throw new Error("El archivo de alertas respondió HTTP "+response.status);
+    if(!response.ok)throw new Error("El Worker de alertas respondió HTTP "+response.status);
     const contentType=response.headers.get("content-type")||"";
-    const staleCache=response.headers.get("X-ClimaGo-Data-Status")==="stale-cache";
-    if(contentType&&!contentType.toLowerCase().includes("json"))throw new Error("El servidor no devolvió JSON (Content-Type: "+contentType+").");
-    const data=await response.json();
+    if(contentType&&!contentType.toLowerCase().includes("json"))throw new Error("El Worker no devolvió JSON (Content-Type: "+contentType+").");
+    const payload=await response.json();
     if(requestId!==smnAlertsRequest)return;
-    if(!Array.isArray(data.alerts))throw new Error("El archivo recibido no contiene una lista de avisos válida.");
-    const generatedAtMs=data.generatedAt?Date.parse(data.generatedAt):NaN;
-    // Una copia servida desde caché nunca confirma vigencia actual por sí sola.
-    const stale=staleCache||!Number.isFinite(generatedAtMs)||generatedAtMs>Date.now()+5*60*1000||(Date.now()-generatedAtMs>90*60*1000);
-    const alerts=data.alerts.map(alert=>({...alert,dataStale:stale}));
-    const selectedCoords=getSmnAlertLocation();
+    const cap=payload.cap;
+    if(!cap||!Array.isArray(cap.alerts))throw new Error("La respuesta del Worker no contiene un catálogo CAP válido.");
+    const generatedAt=cap.generatedAt||payload.testedAt||"";
+    const generatedAtMs=generatedAt?Date.parse(generatedAt):NaN;
+    const stale=!Number.isFinite(generatedAtMs)||generatedAtMs>Date.now()+5*60*1000||(Date.now()-generatedAtMs>90*60*1000);
+    const alerts=cap.alerts.map(alert=>{
+      const areas=(Array.isArray(alert.areas)?alert.areas:[]).map(area=>{
+        const geometry=area?.geometry;
+        const polygons=geometry?.type==="MultiPolygon"&&Array.isArray(geometry.coordinates)
+          ?geometry.coordinates.map(polygon=>Array.isArray(polygon)?polygon[0]:null).filter(Array.isArray)
+          :[];
+        return {...area,polygons,circles:[]};
+      });
+      const starts=[alert.effective,alert.onset].map(value=>value?Date.parse(value):NaN).filter(Number.isFinite);
+      const scheduled=starts.length>0&&Math.max(...starts)>Date.now();
+      return {...alert,areas,state:scheduled?"scheduled":"active",lastSeen:generatedAt,dataStale:stale};
+    });
+    const data={
+      alerts,
+      generatedAt,
+      coverage:{complete:cap.coverageComplete===true,discovered:cap.feedItemsFound??0,downloaded:cap.downloadedDocuments??0},
+      status:cap.coverageComplete===true?"ok":"partial",
+      rateLimited:cap.rateLimited===true,
+      message:cap.message||""
+    };
     const classified=alerts.map(alert=>({alert,geo:getSmnGeographicStatus(alert,selectedCoords)}));
     const localAlerts=classified.filter(item=>item.geo==="local").map(item=>item.alert);
     const unverified=classified.filter(item=>item.geo==="unverifiable"&&["active","scheduled","unconfirmed"].includes(getSmnAlertState(item.alert))).map(item=>item.alert);
