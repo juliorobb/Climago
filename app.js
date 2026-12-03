@@ -179,8 +179,24 @@ async function enablePushNotifications(){
     if(!keyResponse.ok)throw new Error("No se pudo obtener la clave pública del servidor (HTTP "+keyResponse.status+").");
     const keyData=await keyResponse.json();
     if(!keyData.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
+    const expectedApplicationServerKey=base64UrlToBytes(keyData.publicKey);
     let subscription=await registration.pushManager.getSubscription();
-    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
+    if(subscription){
+      const currentApplicationServerKey=subscription.options?.applicationServerKey;
+      const currentKeyBytes=currentApplicationServerKey?new Uint8Array(currentApplicationServerKey):null;
+      const keyMatches=Boolean(currentKeyBytes)&&currentKeyBytes.length===expectedApplicationServerKey.length&&
+        currentKeyBytes.every((byte,index)=>byte===expectedApplicationServerKey[index]);
+      // Una suscripción creada con otra clave VAPID no puede autenticarse con
+      // la clave privada actual del Worker. Renovarla evita conservar registros incompatibles.
+      if(!keyMatches){
+        await subscription.unsubscribe();
+        subscription=null;
+      }
+    }
+    if(!subscription)subscription=await registration.pushManager.subscribe({
+      userVisibleOnly:true,
+      applicationServerKey:expectedApplicationServerKey
+    });
     const alertLocation=getSmnAlertLocation();
     if(!Number.isFinite(alertLocation.lat)||!Number.isFinite(alertLocation.lon))throw new Error("La ubicación principal guardada no tiene coordenadas válidas para recibir alertas.");
     const saveResponse=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
