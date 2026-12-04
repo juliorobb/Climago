@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "source": "Servicio Meteorológico Nacional · CAP",
-  "generatedAt": "2026-12-03T13:22:56.038902Z",
+  "generatedAt": "2026-12-04T08:35:44.204566Z",
   "status": "ok",
   "coverage": {
     "complete": true,
@@ -23,7 +23,7 @@
       {
         "name": "indice_CAP_general",
         "httpStatus": 200,
-        "contentType": "text/html; charset=UTF-8",
+        "contentType": "application/rss+xml; charset=UTF-8",
         "linksFound": 20,
         "ok": true
       }
@@ -33,1264 +33,6 @@
     "historyHours": 48
   },
   "alerts": [
-    {
-      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13",
-      "geometrySchemaVersion": 1,
-      "sender": "smn@smn.gob.ar",
-      "sent": "2026-12-03T09:06:13-03:00",
-      "messageType": "Alert",
-      "status": "Actual",
-      "references": [],
-      "referencedIdentifiers": [],
-      "scope": "Public",
-      "source": "",
-      "event": "Lluvias",
-      "headline": "Lluvias",
-      "description": "El área será afectada por lluvias persistentes. Se prevén valores de precipitación acumulada entre 20 y 40 mm en todo el periodo de alerta, que pueden ser superados de forma puntual. No se descarta la posibilidad de tormentas embebidas. En las regiones de mayor elevación, la precipitación puede darse en forma de nieve.",
-      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-      "severity": "Moderate",
-      "urgency": "Future",
-      "certainty": "Likely",
-      "parameters": [],
-      "effective": "",
-      "onset": "2026-12-03T09:06:13-03:00",
-      "expires": "2026-12-03T14:59:59-03:00",
-      "areas": [
-        {
-          "description": "",
-          "polygons": [
-            [
-              [
-                -65.18,
-                -22.08
-              ],
-              [
-                -65.2,
-                -22.1
-              ],
-              [
-                -65.2,
-                -22.14
-              ],
-              [
-                -65.22,
-                -22.14
-              ],
-              [
-                -65.24,
-                -22.26
-              ],
-              [
-                -65.24,
-                -22.32
-              ],
-              [
-                -65.26,
-                -22.34
-              ],
-              [
-                -65.3,
-                -22.42
-              ],
-              [
-                -65.32,
-                -22.48
-              ],
-              [
-                -65.36,
-                -22.54
-              ],
-              [
-                -65.34,
-                -22.56
-              ],
-              [
-                -65.34,
-                -22.62
-              ],
-              [
-                -65.36,
-                -22.64
-              ],
-              [
-                -65.4,
-                -22.74
-              ],
-              [
-                -65.44,
-                -22.76
-              ],
-              [
-                -65.48,
-                -22.76
-              ],
-              [
-                -65.46,
-                -23.04
-              ],
-              [
-                -65.52,
-                -23.16
-              ],
-              [
-                -65.52,
-                -23.26
-              ],
-              [
-                -65.6,
-                -23.4
-              ],
-              [
-                -65.62,
-                -23.5
-              ],
-              [
-                -65.68,
-                -23.64
-              ],
-              [
-                -65.7,
-                -23.68
-              ],
-              [
-                -65.74,
-                -23.74
-              ],
-              [
-                -65.86,
-                -23.86
-              ],
-              [
-                -66.02,
-                -23.86
-              ],
-              [
-                -66.02,
-                -23.78
-              ],
-              [
-                -66.0,
-                -23.64
-              ],
-              [
-                -66.0,
-                -23.52
-              ],
-              [
-                -66.1,
-                -23.44
-              ],
-              [
-                -66.12,
-                -23.44
-              ],
-              [
-                -66.12,
-                -23.42
-              ],
-              [
-                -66.18,
-                -23.42
-              ],
-              [
-                -66.18,
-                -23.44
-              ],
-              [
-                -66.2,
-                -23.4
-              ],
-              [
-                -66.18,
-                -23.38
-              ],
-              [
-                -66.14,
-                -23.28
-              ],
-              [
-                -66.1,
-                -23.22
-              ],
-              [
-                -66.1,
-                -23.18
-              ],
-              [
-                -66.12,
-                -23.16
-              ],
-              [
-                -66.2,
-                -23.06
-              ],
-              [
-                -66.26,
-                -23.02
-              ],
-              [
-                -66.24,
-                -22.98
-              ],
-              [
-                -66.26,
-                -22.94
-              ],
-              [
-                -66.28,
-                -22.9
-              ],
-              [
-                -66.36,
-                -22.76
-              ],
-              [
-                -66.44,
-                -22.72
-              ],
-              [
-                -66.46,
-                -22.7
-              ],
-              [
-                -66.48,
-                -22.64
-              ],
-              [
-                -66.5,
-                -22.52
-              ],
-              [
-                -66.5,
-                -22.44
-              ],
-              [
-                -66.48,
-                -22.32
-              ],
-              [
-                -66.46,
-                -22.28
-              ],
-              [
-                -66.36,
-                -22.12
-              ],
-              [
-                -66.32,
-                -22.08
-              ],
-              [
-                -66.3,
-                -22.08
-              ],
-              [
-                -66.28,
-                -21.94
-              ],
-              [
-                -66.26,
-                -21.94
-              ],
-              [
-                -66.26,
-                -21.9
-              ],
-              [
-                -66.24,
-                -21.84
-              ],
-              [
-                -66.24,
-                -21.78
-              ],
-              [
-                -66.22,
-                -21.78
-              ],
-              [
-                -66.2,
-                -21.8
-              ],
-              [
-                -66.08,
-                -21.84
-              ],
-              [
-                -66.04,
-                -21.88
-              ],
-              [
-                -66.06,
-                -21.92
-              ],
-              [
-                -65.92,
-                -21.94
-              ],
-              [
-                -65.88,
-                -22.0
-              ],
-              [
-                -65.8,
-                -22.08
-              ],
-              [
-                -65.76,
-                -22.1
-              ],
-              [
-                -65.6,
-                -22.1
-              ],
-              [
-                -65.58,
-                -22.08
-              ],
-              [
-                -65.48,
-                -22.1
-              ],
-              [
-                -65.48,
-                -22.08
-              ],
-              [
-                -65.18,
-                -22.08
-              ]
-            ]
-          ],
-          "circles": [],
-          "geocodes": []
-        }
-      ],
-      "infoBlocks": [
-        {
-          "language": "es-AR",
-          "event": "Lluvias",
-          "headline": "Lluvias",
-          "description": "El área será afectada por lluvias persistentes. Se prevén valores de precipitación acumulada entre 20 y 40 mm en todo el periodo de alerta, que pueden ser superados de forma puntual. No se descarta la posibilidad de tormentas embebidas. En las regiones de mayor elevación, la precipitación puede darse en forma de nieve.",
-          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-          "severity": "Moderate",
-          "urgency": "Future",
-          "certainty": "Likely",
-          "parameters": [],
-          "effective": "",
-          "onset": "2026-12-03T09:06:13-03:00",
-          "expires": "2026-12-03T14:59:59-03:00"
-        }
-      ],
-      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Cordillera_alertas_alertas_1.xml",
-      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
-      "state": "active"
-    },
-    {
-      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13.1",
-      "geometrySchemaVersion": 1,
-      "sender": "smn@smn.gob.ar",
-      "sent": "2026-12-03T09:06:13-03:00",
-      "messageType": "Update",
-      "status": "Actual",
-      "references": [
-        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30,2026-12-02T20:53:30-03:00"
-      ],
-      "referencedIdentifiers": [
-        "urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30"
-      ],
-      "scope": "Public",
-      "source": "",
-      "event": "Lluvias",
-      "headline": "Lluvias",
-      "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
-      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-      "severity": "Moderate",
-      "urgency": "Future",
-      "certainty": "Likely",
-      "parameters": [],
-      "effective": "",
-      "onset": "2026-12-03T09:06:13-03:00",
-      "expires": "2026-12-03T20:59:59-03:00",
-      "areas": [
-        {
-          "description": "",
-          "polygons": [
-            [
-              [
-                -67.82,
-                -54.86
-              ],
-              [
-                -67.7,
-                -54.86
-              ],
-              [
-                -67.54,
-                -54.84
-              ],
-              [
-                -67.5,
-                -54.78
-              ],
-              [
-                -67.3,
-                -54.8
-              ],
-              [
-                -67.18,
-                -54.88
-              ],
-              [
-                -67.1,
-                -54.9
-              ],
-              [
-                -66.76,
-                -54.9
-              ],
-              [
-                -66.56,
-                -54.96
-              ],
-              [
-                -66.48,
-                -54.98
-              ],
-              [
-                -66.38,
-                -54.98
-              ],
-              [
-                -66.14,
-                -54.96
-              ],
-              [
-                -66.06,
-                -54.96
-              ],
-              [
-                -66.02,
-                -54.88
-              ],
-              [
-                -65.96,
-                -54.86
-              ],
-              [
-                -65.84,
-                -54.84
-              ],
-              [
-                -65.74,
-                -54.88
-              ],
-              [
-                -65.66,
-                -54.96
-              ],
-              [
-                -65.62,
-                -54.92
-              ],
-              [
-                -65.56,
-                -54.92
-              ],
-              [
-                -65.52,
-                -54.86
-              ],
-              [
-                -65.38,
-                -54.84
-              ],
-              [
-                -65.38,
-                -54.9
-              ],
-              [
-                -65.34,
-                -54.88
-              ],
-              [
-                -65.32,
-                -54.82
-              ],
-              [
-                -65.34,
-                -54.8
-              ],
-              [
-                -65.3,
-                -54.78
-              ],
-              [
-                -65.28,
-                -54.72
-              ],
-              [
-                -65.34,
-                -54.72
-              ],
-              [
-                -65.48,
-                -54.76
-              ],
-              [
-                -65.78,
-                -54.76
-              ],
-              [
-                -66.12,
-                -54.68
-              ],
-              [
-                -66.26,
-                -54.62
-              ],
-              [
-                -66.38,
-                -54.58
-              ],
-              [
-                -66.52,
-                -54.56
-              ],
-              [
-                -66.56,
-                -54.54
-              ],
-              [
-                -66.34,
-                -54.54
-              ],
-              [
-                -66.3,
-                -54.52
-              ],
-              [
-                -66.24,
-                -54.54
-              ],
-              [
-                -66.16,
-                -54.56
-              ],
-              [
-                -66.14,
-                -54.58
-              ],
-              [
-                -66.06,
-                -54.58
-              ],
-              [
-                -65.94,
-                -54.62
-              ],
-              [
-                -65.9,
-                -54.62
-              ],
-              [
-                -65.9,
-                -54.64
-              ],
-              [
-                -65.82,
-                -54.66
-              ],
-              [
-                -65.74,
-                -54.66
-              ],
-              [
-                -65.72,
-                -54.68
-              ],
-              [
-                -65.64,
-                -54.68
-              ],
-              [
-                -65.64,
-                -54.66
-              ],
-              [
-                -65.56,
-                -54.66
-              ],
-              [
-                -65.52,
-                -54.68
-              ],
-              [
-                -65.52,
-                -54.66
-              ],
-              [
-                -65.46,
-                -54.66
-              ],
-              [
-                -65.44,
-                -54.68
-              ],
-              [
-                -65.42,
-                -54.64
-              ],
-              [
-                -65.24,
-                -54.64
-              ],
-              [
-                -65.12,
-                -54.66
-              ],
-              [
-                -65.12,
-                -54.68
-              ],
-              [
-                -65.18,
-                -54.68
-              ],
-              [
-                -65.2,
-                -54.74
-              ],
-              [
-                -65.22,
-                -54.76
-              ],
-              [
-                -65.2,
-                -54.78
-              ],
-              [
-                -65.26,
-                -54.82
-              ],
-              [
-                -65.22,
-                -54.82
-              ],
-              [
-                -65.32,
-                -54.88
-              ],
-              [
-                -65.32,
-                -54.92
-              ],
-              [
-                -65.36,
-                -54.92
-              ],
-              [
-                -65.38,
-                -54.96
-              ],
-              [
-                -65.42,
-                -54.96
-              ],
-              [
-                -65.44,
-                -54.9
-              ],
-              [
-                -65.48,
-                -54.9
-              ],
-              [
-                -65.5,
-                -54.92
-              ],
-              [
-                -65.54,
-                -54.96
-              ],
-              [
-                -65.6,
-                -54.96
-              ],
-              [
-                -65.66,
-                -54.98
-              ],
-              [
-                -65.72,
-                -54.98
-              ],
-              [
-                -65.72,
-                -54.94
-              ],
-              [
-                -65.78,
-                -54.92
-              ],
-              [
-                -65.84,
-                -54.92
-              ],
-              [
-                -65.84,
-                -54.9
-              ],
-              [
-                -65.9,
-                -54.9
-              ],
-              [
-                -65.9,
-                -54.92
-              ],
-              [
-                -66.0,
-                -54.9
-              ],
-              [
-                -66.0,
-                -54.92
-              ],
-              [
-                -65.96,
-                -54.94
-              ],
-              [
-                -66.0,
-                -54.98
-              ],
-              [
-                -66.06,
-                -55.0
-              ],
-              [
-                -66.32,
-                -55.0
-              ],
-              [
-                -66.38,
-                -55.02
-              ],
-              [
-                -66.38,
-                -55.06
-              ],
-              [
-                -66.58,
-                -55.06
-              ],
-              [
-                -66.6,
-                -55.04
-              ],
-              [
-                -66.64,
-                -55.04
-              ],
-              [
-                -66.7,
-                -55.0
-              ],
-              [
-                -66.72,
-                -55.0
-              ],
-              [
-                -66.78,
-                -54.96
-              ],
-              [
-                -66.94,
-                -54.96
-              ],
-              [
-                -66.98,
-                -54.94
-              ],
-              [
-                -67.1,
-                -54.92
-              ],
-              [
-                -67.14,
-                -54.9
-              ],
-              [
-                -67.22,
-                -54.9
-              ],
-              [
-                -67.36,
-                -54.88
-              ],
-              [
-                -67.42,
-                -54.88
-              ],
-              [
-                -67.46,
-                -54.86
-              ],
-              [
-                -67.52,
-                -54.86
-              ],
-              [
-                -67.62,
-                -54.88
-              ],
-              [
-                -67.7,
-                -54.9
-              ],
-              [
-                -67.8,
-                -54.88
-              ],
-              [
-                -67.82,
-                -54.86
-              ],
-              [
-                -67.88,
-                -54.86
-              ],
-              [
-                -68.04,
-                -54.86
-              ],
-              [
-                -68.12,
-                -54.82
-              ],
-              [
-                -68.22,
-                -54.82
-              ],
-              [
-                -68.24,
-                -54.8
-              ],
-              [
-                -68.28,
-                -54.8
-              ],
-              [
-                -68.3,
-                -54.84
-              ],
-              [
-                -68.36,
-                -54.84
-              ],
-              [
-                -68.42,
-                -54.86
-              ],
-              [
-                -68.56,
-                -54.86
-              ],
-              [
-                -68.5,
-                -54.82
-              ],
-              [
-                -68.38,
-                -54.82
-              ],
-              [
-                -68.28,
-                -54.76
-              ],
-              [
-                -68.04,
-                -54.82
-              ],
-              [
-                -67.98,
-                -54.82
-              ],
-              [
-                -67.88,
-                -54.86
-              ],
-              [
-                -67.82,
-                -54.86
-              ]
-            ]
-          ],
-          "circles": [],
-          "geocodes": []
-        }
-      ],
-      "infoBlocks": [
-        {
-          "language": "es-AR",
-          "event": "Lluvias",
-          "headline": "Lluvias",
-          "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
-          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-          "severity": "Moderate",
-          "urgency": "Future",
-          "certainty": "Likely",
-          "parameters": [],
-          "effective": "",
-          "onset": "2026-12-03T09:06:13-03:00",
-          "expires": "2026-12-03T20:59:59-03:00"
-        }
-      ],
-      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Patagonia_alertas_alertas_1.xml",
-      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
-      "state": "active"
-    },
-    {
-      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13.2",
-      "geometrySchemaVersion": 1,
-      "sender": "smn@smn.gob.ar",
-      "sent": "2026-12-03T09:06:13-03:00",
-      "messageType": "Update",
-      "status": "Actual",
-      "references": [
-        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30,2026-12-02T20:53:30-03:00"
-      ],
-      "referencedIdentifiers": [
-        "urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30"
-      ],
-      "scope": "Public",
-      "source": "",
-      "event": "Lluvias",
-      "headline": "Lluvias",
-      "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
-      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-      "severity": "Moderate",
-      "urgency": "Future",
-      "certainty": "Likely",
-      "parameters": [],
-      "effective": "",
-      "onset": "2026-12-03T09:06:13-03:00",
-      "expires": "2026-12-03T20:59:59-03:00",
-      "areas": [
-        {
-          "description": "",
-          "polygons": [
-            [
-              [
-                -66.56,
-                -54.54
-              ],
-              [
-                -66.52,
-                -54.56
-              ],
-              [
-                -66.38,
-                -54.58
-              ],
-              [
-                -66.26,
-                -54.62
-              ],
-              [
-                -66.12,
-                -54.68
-              ],
-              [
-                -65.78,
-                -54.76
-              ],
-              [
-                -65.48,
-                -54.76
-              ],
-              [
-                -65.34,
-                -54.72
-              ],
-              [
-                -65.28,
-                -54.72
-              ],
-              [
-                -65.3,
-                -54.78
-              ],
-              [
-                -65.34,
-                -54.8
-              ],
-              [
-                -65.32,
-                -54.82
-              ],
-              [
-                -65.34,
-                -54.88
-              ],
-              [
-                -65.38,
-                -54.9
-              ],
-              [
-                -65.38,
-                -54.84
-              ],
-              [
-                -65.52,
-                -54.86
-              ],
-              [
-                -65.56,
-                -54.92
-              ],
-              [
-                -65.62,
-                -54.92
-              ],
-              [
-                -65.66,
-                -54.96
-              ],
-              [
-                -65.74,
-                -54.88
-              ],
-              [
-                -65.84,
-                -54.84
-              ],
-              [
-                -65.96,
-                -54.86
-              ],
-              [
-                -66.02,
-                -54.88
-              ],
-              [
-                -66.06,
-                -54.96
-              ],
-              [
-                -66.14,
-                -54.96
-              ],
-              [
-                -66.38,
-                -54.98
-              ],
-              [
-                -66.48,
-                -54.98
-              ],
-              [
-                -66.56,
-                -54.96
-              ],
-              [
-                -66.76,
-                -54.9
-              ],
-              [
-                -67.1,
-                -54.9
-              ],
-              [
-                -67.18,
-                -54.88
-              ],
-              [
-                -67.3,
-                -54.8
-              ],
-              [
-                -67.5,
-                -54.78
-              ],
-              [
-                -67.54,
-                -54.84
-              ],
-              [
-                -67.7,
-                -54.86
-              ],
-              [
-                -67.88,
-                -54.86
-              ],
-              [
-                -67.98,
-                -54.82
-              ],
-              [
-                -68.04,
-                -54.82
-              ],
-              [
-                -68.28,
-                -54.76
-              ],
-              [
-                -68.38,
-                -54.82
-              ],
-              [
-                -68.5,
-                -54.82
-              ],
-              [
-                -68.56,
-                -54.86
-              ],
-              [
-                -68.6,
-                -54.88
-              ],
-              [
-                -68.6,
-                -54.7
-              ],
-              [
-                -68.62,
-                -54.6
-              ],
-              [
-                -68.62,
-                -53.4
-              ],
-              [
-                -68.64,
-                -53.34
-              ],
-              [
-                -68.62,
-                -53.34
-              ],
-              [
-                -68.56,
-                -53.36
-              ],
-              [
-                -68.48,
-                -53.38
-              ],
-              [
-                -68.42,
-                -53.4
-              ],
-              [
-                -68.24,
-                -53.4
-              ],
-              [
-                -68.2,
-                -53.54
-              ],
-              [
-                -68.08,
-                -53.68
-              ],
-              [
-                -67.98,
-                -53.74
-              ],
-              [
-                -67.92,
-                -53.88
-              ],
-              [
-                -67.82,
-                -53.92
-              ],
-              [
-                -67.72,
-                -53.92
-              ],
-              [
-                -67.68,
-                -53.96
-              ],
-              [
-                -67.62,
-                -54.0
-              ],
-              [
-                -67.58,
-                -54.06
-              ],
-              [
-                -67.48,
-                -54.08
-              ],
-              [
-                -67.44,
-                -54.12
-              ],
-              [
-                -67.36,
-                -54.16
-              ],
-              [
-                -67.18,
-                -54.22
-              ],
-              [
-                -67.12,
-                -54.24
-              ],
-              [
-                -67.02,
-                -54.28
-              ],
-              [
-                -66.86,
-                -54.34
-              ],
-              [
-                -66.62,
-                -54.52
-              ],
-              [
-                -66.56,
-                -54.54
-              ]
-            ]
-          ],
-          "circles": [],
-          "geocodes": []
-        }
-      ],
-      "infoBlocks": [
-        {
-          "language": "es-AR",
-          "event": "Lluvias",
-          "headline": "Lluvias",
-          "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
-          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
-          "severity": "Moderate",
-          "urgency": "Future",
-          "certainty": "Likely",
-          "parameters": [],
-          "effective": "",
-          "onset": "2026-12-03T09:06:13-03:00",
-          "expires": "2026-12-03T20:59:59-03:00"
-        }
-      ],
-      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Patagonia_alertas_alertas_2.xml",
-      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
-      "state": "active"
-    },
     {
       "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.12.1",
       "geometrySchemaVersion": 1,
@@ -1534,7 +276,7 @@
       ],
       "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090727_Tormenta_Llanura_alertas_alertas_1.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
       "state": "scheduled"
     },
     {
@@ -1648,7 +390,7 @@
       ],
       "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090619_Tormenta_Patagonia_alertas_alertas_3.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
       "state": "scheduled"
     },
     {
@@ -1994,7 +736,7 @@
       ],
       "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090727_Tormenta_Llanura_alertas_alertas_2.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
       "state": "scheduled"
     },
     {
@@ -3712,8 +2454,912 @@
       ],
       "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090729_Viento_Patagonia_alertas_alertas_1.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-03T13:22:56.038902Z",
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
       "state": "scheduled"
+    },
+    {
+      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.02.08.45.18.1",
+      "geometrySchemaVersion": 1,
+      "sender": "smn@smn.gob.ar",
+      "sent": "2026-12-02T08:45:18-03:00",
+      "messageType": "Update",
+      "status": "Actual",
+      "references": [
+        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11,2026-12-01T21:08:11-03:00"
+      ],
+      "referencedIdentifiers": [
+        "urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11"
+      ],
+      "scope": "Public",
+      "source": "",
+      "event": "Lluvias",
+      "headline": "Lluvias",
+      "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
+      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+      "severity": "Moderate",
+      "urgency": "Future",
+      "certainty": "Likely",
+      "parameters": [],
+      "effective": "",
+      "onset": "2026-12-03T09:00:00-03:00",
+      "expires": "2026-12-03T14:59:59-03:00",
+      "areas": [
+        {
+          "description": "",
+          "polygons": [
+            [
+              [
+                -67.82,
+                -54.86
+              ],
+              [
+                -67.7,
+                -54.86
+              ],
+              [
+                -67.54,
+                -54.84
+              ],
+              [
+                -67.5,
+                -54.78
+              ],
+              [
+                -67.3,
+                -54.8
+              ],
+              [
+                -67.18,
+                -54.88
+              ],
+              [
+                -67.1,
+                -54.9
+              ],
+              [
+                -66.76,
+                -54.9
+              ],
+              [
+                -66.56,
+                -54.96
+              ],
+              [
+                -66.48,
+                -54.98
+              ],
+              [
+                -66.38,
+                -54.98
+              ],
+              [
+                -66.14,
+                -54.96
+              ],
+              [
+                -66.06,
+                -54.96
+              ],
+              [
+                -66.02,
+                -54.88
+              ],
+              [
+                -65.96,
+                -54.86
+              ],
+              [
+                -65.84,
+                -54.84
+              ],
+              [
+                -65.74,
+                -54.88
+              ],
+              [
+                -65.66,
+                -54.96
+              ],
+              [
+                -65.62,
+                -54.92
+              ],
+              [
+                -65.56,
+                -54.92
+              ],
+              [
+                -65.52,
+                -54.86
+              ],
+              [
+                -65.38,
+                -54.84
+              ],
+              [
+                -65.38,
+                -54.9
+              ],
+              [
+                -65.34,
+                -54.88
+              ],
+              [
+                -65.32,
+                -54.82
+              ],
+              [
+                -65.34,
+                -54.8
+              ],
+              [
+                -65.3,
+                -54.78
+              ],
+              [
+                -65.28,
+                -54.72
+              ],
+              [
+                -65.34,
+                -54.72
+              ],
+              [
+                -65.48,
+                -54.76
+              ],
+              [
+                -65.78,
+                -54.76
+              ],
+              [
+                -66.12,
+                -54.68
+              ],
+              [
+                -66.26,
+                -54.62
+              ],
+              [
+                -66.38,
+                -54.58
+              ],
+              [
+                -66.52,
+                -54.56
+              ],
+              [
+                -66.56,
+                -54.54
+              ],
+              [
+                -66.34,
+                -54.54
+              ],
+              [
+                -66.3,
+                -54.52
+              ],
+              [
+                -66.24,
+                -54.54
+              ],
+              [
+                -66.16,
+                -54.56
+              ],
+              [
+                -66.14,
+                -54.58
+              ],
+              [
+                -66.06,
+                -54.58
+              ],
+              [
+                -65.94,
+                -54.62
+              ],
+              [
+                -65.9,
+                -54.62
+              ],
+              [
+                -65.9,
+                -54.64
+              ],
+              [
+                -65.82,
+                -54.66
+              ],
+              [
+                -65.74,
+                -54.66
+              ],
+              [
+                -65.72,
+                -54.68
+              ],
+              [
+                -65.64,
+                -54.68
+              ],
+              [
+                -65.64,
+                -54.66
+              ],
+              [
+                -65.56,
+                -54.66
+              ],
+              [
+                -65.52,
+                -54.68
+              ],
+              [
+                -65.52,
+                -54.66
+              ],
+              [
+                -65.46,
+                -54.66
+              ],
+              [
+                -65.44,
+                -54.68
+              ],
+              [
+                -65.42,
+                -54.64
+              ],
+              [
+                -65.24,
+                -54.64
+              ],
+              [
+                -65.12,
+                -54.66
+              ],
+              [
+                -65.12,
+                -54.68
+              ],
+              [
+                -65.18,
+                -54.68
+              ],
+              [
+                -65.2,
+                -54.74
+              ],
+              [
+                -65.22,
+                -54.76
+              ],
+              [
+                -65.2,
+                -54.78
+              ],
+              [
+                -65.26,
+                -54.82
+              ],
+              [
+                -65.22,
+                -54.82
+              ],
+              [
+                -65.32,
+                -54.88
+              ],
+              [
+                -65.32,
+                -54.92
+              ],
+              [
+                -65.36,
+                -54.92
+              ],
+              [
+                -65.38,
+                -54.96
+              ],
+              [
+                -65.42,
+                -54.96
+              ],
+              [
+                -65.44,
+                -54.9
+              ],
+              [
+                -65.48,
+                -54.9
+              ],
+              [
+                -65.5,
+                -54.92
+              ],
+              [
+                -65.54,
+                -54.96
+              ],
+              [
+                -65.6,
+                -54.96
+              ],
+              [
+                -65.66,
+                -54.98
+              ],
+              [
+                -65.72,
+                -54.98
+              ],
+              [
+                -65.72,
+                -54.94
+              ],
+              [
+                -65.78,
+                -54.92
+              ],
+              [
+                -65.84,
+                -54.92
+              ],
+              [
+                -65.84,
+                -54.9
+              ],
+              [
+                -65.9,
+                -54.9
+              ],
+              [
+                -65.9,
+                -54.92
+              ],
+              [
+                -66.0,
+                -54.9
+              ],
+              [
+                -66.0,
+                -54.92
+              ],
+              [
+                -65.96,
+                -54.94
+              ],
+              [
+                -66.0,
+                -54.98
+              ],
+              [
+                -66.06,
+                -55.0
+              ],
+              [
+                -66.32,
+                -55.0
+              ],
+              [
+                -66.38,
+                -55.02
+              ],
+              [
+                -66.38,
+                -55.06
+              ],
+              [
+                -66.58,
+                -55.06
+              ],
+              [
+                -66.6,
+                -55.04
+              ],
+              [
+                -66.64,
+                -55.04
+              ],
+              [
+                -66.7,
+                -55.0
+              ],
+              [
+                -66.72,
+                -55.0
+              ],
+              [
+                -66.78,
+                -54.96
+              ],
+              [
+                -66.94,
+                -54.96
+              ],
+              [
+                -66.98,
+                -54.94
+              ],
+              [
+                -67.1,
+                -54.92
+              ],
+              [
+                -67.14,
+                -54.9
+              ],
+              [
+                -67.22,
+                -54.9
+              ],
+              [
+                -67.36,
+                -54.88
+              ],
+              [
+                -67.42,
+                -54.88
+              ],
+              [
+                -67.46,
+                -54.86
+              ],
+              [
+                -67.52,
+                -54.86
+              ],
+              [
+                -67.62,
+                -54.88
+              ],
+              [
+                -67.7,
+                -54.9
+              ],
+              [
+                -67.8,
+                -54.88
+              ],
+              [
+                -67.82,
+                -54.86
+              ],
+              [
+                -67.88,
+                -54.86
+              ],
+              [
+                -68.04,
+                -54.86
+              ],
+              [
+                -68.12,
+                -54.82
+              ],
+              [
+                -68.22,
+                -54.82
+              ],
+              [
+                -68.24,
+                -54.8
+              ],
+              [
+                -68.28,
+                -54.8
+              ],
+              [
+                -68.3,
+                -54.84
+              ],
+              [
+                -68.36,
+                -54.84
+              ],
+              [
+                -68.42,
+                -54.86
+              ],
+              [
+                -68.56,
+                -54.86
+              ],
+              [
+                -68.5,
+                -54.82
+              ],
+              [
+                -68.38,
+                -54.82
+              ],
+              [
+                -68.28,
+                -54.76
+              ],
+              [
+                -68.04,
+                -54.82
+              ],
+              [
+                -67.98,
+                -54.82
+              ],
+              [
+                -67.88,
+                -54.86
+              ],
+              [
+                -67.82,
+                -54.86
+              ]
+            ]
+          ],
+          "circles": [],
+          "geocodes": []
+        }
+      ],
+      "infoBlocks": [
+        {
+          "language": "es-AR",
+          "event": "Lluvias",
+          "headline": "Lluvias",
+          "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
+          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+          "severity": "Moderate",
+          "urgency": "Future",
+          "certainty": "Likely",
+          "parameters": [],
+          "effective": "",
+          "onset": "2026-12-03T09:00:00-03:00",
+          "expires": "2026-12-03T14:59:59-03:00"
+        }
+      ],
+      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261202084538_Lluvia_Patagonia_alertas_alertas_1.xml",
+      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
+      "lastSeen": "2026-12-02T10:50:24.723307Z",
+      "state": "expired"
+    },
+    {
+      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.02.08.45.18.2",
+      "geometrySchemaVersion": 1,
+      "sender": "smn@smn.gob.ar",
+      "sent": "2026-12-02T08:45:18-03:00",
+      "messageType": "Update",
+      "status": "Actual",
+      "references": [
+        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11,2026-12-01T21:08:11-03:00"
+      ],
+      "referencedIdentifiers": [
+        "urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11"
+      ],
+      "scope": "Public",
+      "source": "",
+      "event": "Lluvias",
+      "headline": "Lluvias",
+      "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
+      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+      "severity": "Moderate",
+      "urgency": "Future",
+      "certainty": "Likely",
+      "parameters": [],
+      "effective": "",
+      "onset": "2026-12-03T09:00:00-03:00",
+      "expires": "2026-12-03T14:59:59-03:00",
+      "areas": [
+        {
+          "description": "",
+          "polygons": [
+            [
+              [
+                -66.56,
+                -54.54
+              ],
+              [
+                -66.52,
+                -54.56
+              ],
+              [
+                -66.38,
+                -54.58
+              ],
+              [
+                -66.26,
+                -54.62
+              ],
+              [
+                -66.12,
+                -54.68
+              ],
+              [
+                -65.78,
+                -54.76
+              ],
+              [
+                -65.48,
+                -54.76
+              ],
+              [
+                -65.34,
+                -54.72
+              ],
+              [
+                -65.28,
+                -54.72
+              ],
+              [
+                -65.3,
+                -54.78
+              ],
+              [
+                -65.34,
+                -54.8
+              ],
+              [
+                -65.32,
+                -54.82
+              ],
+              [
+                -65.34,
+                -54.88
+              ],
+              [
+                -65.38,
+                -54.9
+              ],
+              [
+                -65.38,
+                -54.84
+              ],
+              [
+                -65.52,
+                -54.86
+              ],
+              [
+                -65.56,
+                -54.92
+              ],
+              [
+                -65.62,
+                -54.92
+              ],
+              [
+                -65.66,
+                -54.96
+              ],
+              [
+                -65.74,
+                -54.88
+              ],
+              [
+                -65.84,
+                -54.84
+              ],
+              [
+                -65.96,
+                -54.86
+              ],
+              [
+                -66.02,
+                -54.88
+              ],
+              [
+                -66.06,
+                -54.96
+              ],
+              [
+                -66.14,
+                -54.96
+              ],
+              [
+                -66.38,
+                -54.98
+              ],
+              [
+                -66.48,
+                -54.98
+              ],
+              [
+                -66.56,
+                -54.96
+              ],
+              [
+                -66.76,
+                -54.9
+              ],
+              [
+                -67.1,
+                -54.9
+              ],
+              [
+                -67.18,
+                -54.88
+              ],
+              [
+                -67.3,
+                -54.8
+              ],
+              [
+                -67.5,
+                -54.78
+              ],
+              [
+                -67.54,
+                -54.84
+              ],
+              [
+                -67.7,
+                -54.86
+              ],
+              [
+                -67.88,
+                -54.86
+              ],
+              [
+                -67.98,
+                -54.82
+              ],
+              [
+                -68.04,
+                -54.82
+              ],
+              [
+                -68.28,
+                -54.76
+              ],
+              [
+                -68.38,
+                -54.82
+              ],
+              [
+                -68.5,
+                -54.82
+              ],
+              [
+                -68.56,
+                -54.86
+              ],
+              [
+                -68.6,
+                -54.88
+              ],
+              [
+                -68.6,
+                -54.7
+              ],
+              [
+                -68.62,
+                -54.6
+              ],
+              [
+                -68.62,
+                -53.4
+              ],
+              [
+                -68.64,
+                -53.34
+              ],
+              [
+                -68.62,
+                -53.34
+              ],
+              [
+                -68.56,
+                -53.36
+              ],
+              [
+                -68.48,
+                -53.38
+              ],
+              [
+                -68.42,
+                -53.4
+              ],
+              [
+                -68.24,
+                -53.4
+              ],
+              [
+                -68.2,
+                -53.54
+              ],
+              [
+                -68.08,
+                -53.68
+              ],
+              [
+                -67.98,
+                -53.74
+              ],
+              [
+                -67.92,
+                -53.88
+              ],
+              [
+                -67.82,
+                -53.92
+              ],
+              [
+                -67.72,
+                -53.92
+              ],
+              [
+                -67.68,
+                -53.96
+              ],
+              [
+                -67.62,
+                -54.0
+              ],
+              [
+                -67.58,
+                -54.06
+              ],
+              [
+                -67.48,
+                -54.08
+              ],
+              [
+                -67.44,
+                -54.12
+              ],
+              [
+                -67.36,
+                -54.16
+              ],
+              [
+                -67.18,
+                -54.22
+              ],
+              [
+                -67.12,
+                -54.24
+              ],
+              [
+                -67.02,
+                -54.28
+              ],
+              [
+                -66.86,
+                -54.34
+              ],
+              [
+                -66.62,
+                -54.52
+              ],
+              [
+                -66.56,
+                -54.54
+              ]
+            ]
+          ],
+          "circles": [],
+          "geocodes": []
+        }
+      ],
+      "infoBlocks": [
+        {
+          "language": "es-AR",
+          "event": "Lluvias",
+          "headline": "Lluvias",
+          "description": "El área será afectada por lluvias de variada intensidad. Se prevén valores de precipitación acumulada entre 10 y 20 mm, pudiendo ser superados de manera local.",
+          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+          "severity": "Moderate",
+          "urgency": "Future",
+          "certainty": "Likely",
+          "parameters": [],
+          "effective": "",
+          "onset": "2026-12-03T09:00:00-03:00",
+          "expires": "2026-12-03T14:59:59-03:00"
+        }
+      ],
+      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261202084538_Lluvia_Patagonia_alertas_alertas_2.xml",
+      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
+      "lastSeen": "2026-12-02T10:50:24.723307Z",
+      "state": "expired"
     },
     {
       "identifier": "urn:oid:2.49.0.1.32.0.2026.12.02.08.45.19.57",
@@ -37934,17 +37580,371 @@
       "state": "expired"
     },
     {
-      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.02.08.45.18.1",
+      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13",
       "geometrySchemaVersion": 1,
       "sender": "smn@smn.gob.ar",
-      "sent": "2026-12-02T08:45:18-03:00",
+      "sent": "2026-12-03T09:06:13-03:00",
+      "messageType": "Alert",
+      "status": "Actual",
+      "references": [],
+      "referencedIdentifiers": [],
+      "scope": "Public",
+      "source": "",
+      "event": "Lluvias",
+      "headline": "Lluvias",
+      "description": "El área será afectada por lluvias persistentes. Se prevén valores de precipitación acumulada entre 20 y 40 mm en todo el periodo de alerta, que pueden ser superados de forma puntual. No se descarta la posibilidad de tormentas embebidas. En las regiones de mayor elevación, la precipitación puede darse en forma de nieve.",
+      "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+      "severity": "Moderate",
+      "urgency": "Future",
+      "certainty": "Likely",
+      "parameters": [],
+      "effective": "",
+      "onset": "2026-12-03T09:06:13-03:00",
+      "expires": "2026-12-03T14:59:59-03:00",
+      "areas": [
+        {
+          "description": "",
+          "polygons": [
+            [
+              [
+                -65.18,
+                -22.08
+              ],
+              [
+                -65.2,
+                -22.1
+              ],
+              [
+                -65.2,
+                -22.14
+              ],
+              [
+                -65.22,
+                -22.14
+              ],
+              [
+                -65.24,
+                -22.26
+              ],
+              [
+                -65.24,
+                -22.32
+              ],
+              [
+                -65.26,
+                -22.34
+              ],
+              [
+                -65.3,
+                -22.42
+              ],
+              [
+                -65.32,
+                -22.48
+              ],
+              [
+                -65.36,
+                -22.54
+              ],
+              [
+                -65.34,
+                -22.56
+              ],
+              [
+                -65.34,
+                -22.62
+              ],
+              [
+                -65.36,
+                -22.64
+              ],
+              [
+                -65.4,
+                -22.74
+              ],
+              [
+                -65.44,
+                -22.76
+              ],
+              [
+                -65.48,
+                -22.76
+              ],
+              [
+                -65.46,
+                -23.04
+              ],
+              [
+                -65.52,
+                -23.16
+              ],
+              [
+                -65.52,
+                -23.26
+              ],
+              [
+                -65.6,
+                -23.4
+              ],
+              [
+                -65.62,
+                -23.5
+              ],
+              [
+                -65.68,
+                -23.64
+              ],
+              [
+                -65.7,
+                -23.68
+              ],
+              [
+                -65.74,
+                -23.74
+              ],
+              [
+                -65.86,
+                -23.86
+              ],
+              [
+                -66.02,
+                -23.86
+              ],
+              [
+                -66.02,
+                -23.78
+              ],
+              [
+                -66.0,
+                -23.64
+              ],
+              [
+                -66.0,
+                -23.52
+              ],
+              [
+                -66.1,
+                -23.44
+              ],
+              [
+                -66.12,
+                -23.44
+              ],
+              [
+                -66.12,
+                -23.42
+              ],
+              [
+                -66.18,
+                -23.42
+              ],
+              [
+                -66.18,
+                -23.44
+              ],
+              [
+                -66.2,
+                -23.4
+              ],
+              [
+                -66.18,
+                -23.38
+              ],
+              [
+                -66.14,
+                -23.28
+              ],
+              [
+                -66.1,
+                -23.22
+              ],
+              [
+                -66.1,
+                -23.18
+              ],
+              [
+                -66.12,
+                -23.16
+              ],
+              [
+                -66.2,
+                -23.06
+              ],
+              [
+                -66.26,
+                -23.02
+              ],
+              [
+                -66.24,
+                -22.98
+              ],
+              [
+                -66.26,
+                -22.94
+              ],
+              [
+                -66.28,
+                -22.9
+              ],
+              [
+                -66.36,
+                -22.76
+              ],
+              [
+                -66.44,
+                -22.72
+              ],
+              [
+                -66.46,
+                -22.7
+              ],
+              [
+                -66.48,
+                -22.64
+              ],
+              [
+                -66.5,
+                -22.52
+              ],
+              [
+                -66.5,
+                -22.44
+              ],
+              [
+                -66.48,
+                -22.32
+              ],
+              [
+                -66.46,
+                -22.28
+              ],
+              [
+                -66.36,
+                -22.12
+              ],
+              [
+                -66.32,
+                -22.08
+              ],
+              [
+                -66.3,
+                -22.08
+              ],
+              [
+                -66.28,
+                -21.94
+              ],
+              [
+                -66.26,
+                -21.94
+              ],
+              [
+                -66.26,
+                -21.9
+              ],
+              [
+                -66.24,
+                -21.84
+              ],
+              [
+                -66.24,
+                -21.78
+              ],
+              [
+                -66.22,
+                -21.78
+              ],
+              [
+                -66.2,
+                -21.8
+              ],
+              [
+                -66.08,
+                -21.84
+              ],
+              [
+                -66.04,
+                -21.88
+              ],
+              [
+                -66.06,
+                -21.92
+              ],
+              [
+                -65.92,
+                -21.94
+              ],
+              [
+                -65.88,
+                -22.0
+              ],
+              [
+                -65.8,
+                -22.08
+              ],
+              [
+                -65.76,
+                -22.1
+              ],
+              [
+                -65.6,
+                -22.1
+              ],
+              [
+                -65.58,
+                -22.08
+              ],
+              [
+                -65.48,
+                -22.1
+              ],
+              [
+                -65.48,
+                -22.08
+              ],
+              [
+                -65.18,
+                -22.08
+              ]
+            ]
+          ],
+          "circles": [],
+          "geocodes": []
+        }
+      ],
+      "infoBlocks": [
+        {
+          "language": "es-AR",
+          "event": "Lluvias",
+          "headline": "Lluvias",
+          "description": "El área será afectada por lluvias persistentes. Se prevén valores de precipitación acumulada entre 20 y 40 mm en todo el periodo de alerta, que pueden ser superados de forma puntual. No se descarta la posibilidad de tormentas embebidas. En las regiones de mayor elevación, la precipitación puede darse en forma de nieve.",
+          "instruction": "1- Evitá salir. 2- No saques la basura. 3- Limpiá desagües y sumideros. 4- Alejate de zonas inundables. 5- Cortá el suministro eléctrico si ingresa agua.",
+          "severity": "Moderate",
+          "urgency": "Future",
+          "certainty": "Likely",
+          "parameters": [],
+          "effective": "",
+          "onset": "2026-12-03T09:06:13-03:00",
+          "expires": "2026-12-03T14:59:59-03:00"
+        }
+      ],
+      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Cordillera_alertas_alertas_1.xml",
+      "sourceLabel": "Servicio Meteorológico Nacional · CAP",
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
+      "state": "expired"
+    },
+    {
+      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13.1",
+      "geometrySchemaVersion": 1,
+      "sender": "smn@smn.gob.ar",
+      "sent": "2026-12-03T09:06:13-03:00",
       "messageType": "Update",
       "status": "Actual",
       "references": [
-        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11,2026-12-01T21:08:11-03:00"
+        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30,2026-12-02T20:53:30-03:00"
       ],
       "referencedIdentifiers": [
-        "urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11"
+        "urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30"
       ],
       "scope": "Public",
       "source": "",
@@ -37957,8 +37957,8 @@
       "certainty": "Likely",
       "parameters": [],
       "effective": "",
-      "onset": "2026-12-03T09:00:00-03:00",
-      "expires": "2026-12-03T14:59:59-03:00",
+      "onset": "2026-12-03T09:06:13-03:00",
+      "expires": "2026-12-03T20:59:59-03:00",
       "areas": [
         {
           "description": "",
@@ -38490,27 +38490,27 @@
           "certainty": "Likely",
           "parameters": [],
           "effective": "",
-          "onset": "2026-12-03T09:00:00-03:00",
-          "expires": "2026-12-03T14:59:59-03:00"
+          "onset": "2026-12-03T09:06:13-03:00",
+          "expires": "2026-12-03T20:59:59-03:00"
         }
       ],
-      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261202084538_Lluvia_Patagonia_alertas_alertas_1.xml",
+      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Patagonia_alertas_alertas_1.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-02T10:50:24.723307Z",
-      "state": "not_currently_listed"
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
+      "state": "expired"
     },
     {
-      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.02.08.45.18.2",
+      "identifier": "urn:oid:2.49.0.1.32.0.2026.12.03.09.06.13.2",
       "geometrySchemaVersion": 1,
       "sender": "smn@smn.gob.ar",
-      "sent": "2026-12-02T08:45:18-03:00",
+      "sent": "2026-12-03T09:06:13-03:00",
       "messageType": "Update",
       "status": "Actual",
       "references": [
-        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11,2026-12-01T21:08:11-03:00"
+        "smn@smn.gob.ar,urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30,2026-12-02T20:53:30-03:00"
       ],
       "referencedIdentifiers": [
-        "urn:oid:2.49.0.1.32.0.2026.12.01.21.08.11"
+        "urn:oid:2.49.0.1.32.0.2026.12.02.20.53.30"
       ],
       "scope": "Public",
       "source": "",
@@ -38523,8 +38523,8 @@
       "certainty": "Likely",
       "parameters": [],
       "effective": "",
-      "onset": "2026-12-03T09:00:00-03:00",
-      "expires": "2026-12-03T14:59:59-03:00",
+      "onset": "2026-12-03T09:06:13-03:00",
+      "expires": "2026-12-03T20:59:59-03:00",
       "areas": [
         {
           "description": "",
@@ -38828,14 +38828,14 @@
           "certainty": "Likely",
           "parameters": [],
           "effective": "",
-          "onset": "2026-12-03T09:00:00-03:00",
-          "expires": "2026-12-03T14:59:59-03:00"
+          "onset": "2026-12-03T09:06:13-03:00",
+          "expires": "2026-12-03T20:59:59-03:00"
         }
       ],
-      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261202084538_Lluvia_Patagonia_alertas_alertas_2.xml",
+      "url": "https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_20261203090728_Lluvia_Patagonia_alertas_alertas_2.xml",
       "sourceLabel": "Servicio Meteorológico Nacional · CAP",
-      "lastSeen": "2026-12-02T10:50:24.723307Z",
-      "state": "not_currently_listed"
+      "lastSeen": "2026-12-04T08:35:44.204566Z",
+      "state": "expired"
     }
   ],
   "note": "Consulta completa de las fuentes consultadas."
