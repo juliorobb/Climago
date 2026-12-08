@@ -143,3 +143,18 @@ La rama de automatización usa Worker y KV aislados. El Worker PR #4 contiene co
 3. Revisar deduplicación y transición Update/Cancel a nivel Worker con tests; no confundir con push sintético.
 4. Verificar el deployment de Preview Pages para el branch y el SHA exacto.
 5. La entrega Push real de una alerta oficial queda pendiente hasta que el SMN publique una alerta elegible para la ubicación registrada. No generar un evento ficticio para simular esta aceptación.
+
+
+## Resultado confirmado del Cron automático — 2026-12-08 16:10 UTC
+- App workflow run #328 (48102592745): éxito completo.
+- La consulta CAP en vivo pasó: CORS correcto para el origen Pages, fecha verificable, JSON válido, `status=complete`, `dataStatus=ok`, `coverageComplete=true`, 0 documentos porque el RSS oficial no publicó items y 0 alertas locales para Córdoba.
+- El endpoint `resource=health` confirmó una ejecución automática posterior al despliegue:
+  - `cronStatus=success`
+  - `cron=*/10 * * * *`
+  - `completedAt=2026-12-08T16:10:19.791Z`
+  - `subscriptions=1`
+  - `locations=1`
+  - `sent=0`
+- Interpretación: el Cron automático sí ejecutó el ciclo, encontró una suscripción y una ubicación, consultó el feed oficial y no envió nada porque el feed no contiene alertas. No es una falla de entrega Push; no hubo alerta elegible que entregar.
+- La comprobación del Cron quedó integrada al workflow de la rama, usando heartbeat reciente en `resource=health`.
+- SHA actual de la rama de aplicación después del registro: este documento se actualiza mediante commit posterior; la rama de trabajo sigue siendo `integration/alerts-from-567917b`.
