@@ -742,7 +742,8 @@ function createSmnAlertCard(alert,geography="local"){
   const hasOfficialGeometry=Array.isArray(alert.areas)&&alert.areas.some(area=>
     area&&typeof area==="object"&&(
       (Array.isArray(area.polygons)&&area.polygons.some(ring=>Array.isArray(ring)&&ring.length>=4))||
-      (Array.isArray(area.circles)&&area.circles.some(circle=>circle&&Number.isFinite(Number(circle.lat))&&Number.isFinite(Number(circle.lon))&&Number.isFinite(Number(circle.radiusKm))))
+      (Array.isArray(area.circles)&&area.circles.some(circle=>circle&&Number.isFinite(Number(circle.lat))&&Number.isFinite(Number(circle.lon))&&Number.isFinite(Number(circle.radiusKm))))||
+      (area.geometry&&area.geometry.type==="MultiPolygon"&&Array.isArray(area.geometry.coordinates)&&area.geometry.coordinates.length>0)
     )
   );
   const areaFallback=geography==="local"&&hasOfficialGeometry
