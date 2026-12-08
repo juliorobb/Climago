@@ -57,6 +57,37 @@ jobs:
           node --test tests/test_push_subscription_compatibility.test.js
           python -m py_compile scripts/refresh_smn_alerts.py
           python -m unittest discover -s tests -v
+      - name: Verify live SMN CAP endpoint through isolated Worker
+        env:
+          SMN_WORKER_URL: https://climago-smn-automation-test.juliorobbles01.workers.dev
+          SMN_APP_ORIGIN: https://f5c6f2eb.climago.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = process.env.SMN_APP_ORIGIN;
+          const url = new URL(process.env.SMN_WORKER_URL);
+          url.searchParams.set('resource', 'alerts');
+          url.searchParams.set('lat', '-31.4201');
+          url.searchParams.set('lon', '-64.1888');
+          const response = await fetch(url, { headers: { Origin: origin, Accept: 'application/json' }, cache: 'no-store' });
+          if (!response.ok) throw new Error('SMN Worker respondió HTTP ' + response.status + ': ' + (await response.text()).slice(0, 500));
+          if (response.headers.get('access-control-allow-origin') !== origin) throw new Error('CORS no autoriza el origen de ClimaGo.');
+          const body = await response.json();
+          if (!Array.isArray(body.cap?.alerts) || !body.testedAt || !Number.isFinite(Date.parse(body.testedAt))) throw new Error('Respuesta CAP sin lista de alertas o fecha verificable.');
+          const cap = body.cap;
+          console.log(JSON.stringify({
+            testedAt: body.testedAt,
+            status: cap.status,
+            dataStatus: cap.dataStatus,
+            found: cap.feedItemsFound,
+            attempted: cap.attemptedDocuments,
+            downloaded: cap.downloadedDocuments,
+            failed: cap.failedDocuments,
+            rateLimited: cap.rateLimited,
+            coverageComplete: cap.coverageComplete,
+            alertsParsed: cap.alerts.length,
+            alertsForCórdoba: cap.activeForLocation?.length ?? 0
+          }, null, 2));
+          NODE
 
   refresh:
     if: (github.event_name == 'pull_request' && github.event.pull_request.number == 14) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/work/alertas-geografia-integracion-2026-11-17') || (github.event_name != 'pull_request' && github.ref != 'refs/heads/pronostico-luna-iconos-detalles' && github.ref != 'refs/heads/work/alertas-geografia-integracion-2026-11-17' && github.ref != 'refs/heads/integration/alerts-from-567917b')
