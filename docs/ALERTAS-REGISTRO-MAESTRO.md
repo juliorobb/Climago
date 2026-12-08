@@ -158,3 +158,5 @@ La rama de automatización usa Worker y KV aislados. El Worker PR #4 contiene co
 - Interpretación: el Cron automático sí ejecutó el ciclo, encontró una suscripción y una ubicación, consultó el feed oficial y no envió nada porque el feed no contiene alertas. No es una falla de entrega Push; no hubo alerta elegible que entregar.
 - La comprobación del Cron quedó integrada al workflow de la rama, usando heartbeat reciente en `resource=health`.
 - SHA actual de la rama de aplicación después del registro: este documento se actualiza mediante commit posterior; la rama de trabajo sigue siendo `integration/alerts-from-567917b`.
+
+- Actualización del propio registro: commit `81461aecd72a5cd26c1a9694756c65df4fb14924` (documentación únicamente). La última modificación funcional de la app sigue siendo `371123576021ff287207ce98923b9ac32da52202`; la referencia original `567917b` permanece preservada.
