@@ -82,6 +82,7 @@ jobs:
           if (!Array.isArray(body.cap?.alerts) || !body.testedAt || !Number.isFinite(Date.parse(body.testedAt))) throw new Error('Respuesta CAP sin lista de alertas o fecha verificable.');
           const cap = body.cap;
           if (cap.status === 'index-without-xml-links') throw new Error('El Worker no interpretó el mensaje explícito del feed CAP del SMN.');
+          if (cap.status === 'complete' && cap.coverageComplete !== true) throw new Error('El Worker marcó completo un catálogo sin cobertura completa.');
           console.log(JSON.stringify({
             testedAt: body.testedAt,
             status: cap.status,
