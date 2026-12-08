@@ -57,6 +57,13 @@ jobs:
           node --test tests/test_push_subscription_compatibility.test.js
           python -m py_compile scripts/refresh_smn_alerts.py
           python -m unittest discover -s tests -v
+      - name: Inspect official SMN CAP feed response
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch('https://ssl.smn.gob.ar/CAP/AR.php', { headers: { 'User-Agent': 'ClimaGo/1.0' }, cache: 'no-store' });
+          const body = await response.text();
+          console.log(JSON.stringify({ httpStatus: response.status, contentType: response.headers.get('content-type'), length: body.length, bodyStart: body.slice(0, 2500) }, null, 2));
+          NODE
       - name: Verify live SMN CAP endpoint through isolated Worker
         env:
           SMN_WORKER_URL: https://climago-smn-automation-test.juliorobbles01.workers.dev
