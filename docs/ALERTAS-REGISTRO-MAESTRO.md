@@ -117,3 +117,29 @@ Este archivo es el registro persistente de decisiones y estado del proyecto. Al 
 
 ### Nota de seguridad
 La rama de automatización usa Worker y KV aislados. El Worker PR #4 contiene configuración de Preview separada; no copiar su `wrangler.toml` productivo ni desplegarlo con configuración de producción. La app de integración apunta al Worker aislado, no al Worker productivo.
+
+
+## Bitácora de verificación en vivo — 2026-12-08 (16:10 UTC)
+- Worker aislado actualizado: SHA `536c987dbc69e18b9ee30cc9e32a1cf286fcd21f`; despliegue run #28 (48101845068) finalizó correctamente.
+- Versión Cloudflare desplegada: `e5b5c972-ef08-4b60-9dea-5b4aa42b6019`; URL `https://climago-smn-automation-test.juliorobbles01.workers.dev`; Cron publicado `*/10 * * * *`; KV aislado `4e51bc03fecc42c6a51d4ebdda6db231).
+- Worker tests: 19 passed, 0 failed. Incluyen el feed RSS oficial vacío con título institucional y lastBuildDate.
+- PR #4 / rama `integration/worker-cap-lifecycle`: run #76 (48101833453) validó `npm run check` y `wrangler deploy --dry-run` con éxito; no desplegó producción.
+- App branch run #326 (48102031644): validación exitosa y smoke test contra el Worker real con origen de ClimaGo. Resultado: `status=complete`, `dataStatus=ok`, `coverageComplete=true`, 0 avisos encontrados, 0 descargas necesarias, 0 avisos locales en Córdoba. Esta respuesta coincide con el feed oficial RSS vacío consultado en vivo; no significa que la entrega Push haya recibido una alerta real, porque el SMN no publicó ninguna.
+- Se agregó comprobación automatizada del heartbeat del Cron a través de `resource=health`. Run #327 quedó esperando la primera ejecución automática posterior al despliegue. Se corrigió el criterio para medir frescura relativa (últimos 15 minutos), no una fecha fija; run #328 queda como verificación vigente.
+- El Worker ya no contiene el endpoint sintético `alert-e2e-test`; el secreto temporal fue eliminado en el despliegue anterior (#25). El run #24 falló al intentar eliminar un secreto que ya no existía; ese paso se retiró. No queda un envío sintético programado en el workflow.
+
+## Estado actual exacto
+- App integración: `integration/alerts-from-567917b`, último SHA `f4befc1c61cf4309e8ea768d00074e226818073c`.
+- Worker integración: `integration/worker-cap-lifecycle`, último SHA `97901f8c73429ef9863d7f7f8b2d752f5939283f`.
+- Worker aislado Cron: `integration/automation-test-worker-2026-12-03`, último SHA `536c987dbc69e18b9ee30cc9e32a1cf286fcd21f`.
+- Último workflow App: #328 (48102592745), pendiente.
+- Último workflow Worker aislado: #28 (48101845068), éxito.
+- Último workflow Worker PR branch: #76 (48101833453), éxito.
+- No hay Preview Pages verificada para el nuevo branch de integración todavía. No pedir al usuario probar ni activar nada hasta verificar la URL exacta y el SHA servido.
+
+## Pendientes no resueltos
+1. Obtener evidencia de una ejecución real del Cron desde `lastScheduled`, con status success, subscriptions=1, locations=1 y sent=0 mientras el feed oficial no tenga avisos.
+2. Verificar que el Worker detecte un CAP XML cuando el RSS publique un item; mantener fixture de parser separado de la entrega real.
+3. Revisar deduplicación y transición Update/Cancel a nivel Worker con tests; no confundir con push sintético.
+4. Verificar el deployment de Preview Pages para el branch y el SHA exacto.
+5. La entrega Push real de una alerta oficial queda pendiente hasta que el SMN publique una alerta elegible para la ubicación registrada. No generar un evento ficticio para simular esta aceptación.
