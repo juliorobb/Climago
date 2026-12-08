@@ -79,3 +79,41 @@ No declarar terminado hasta validar:
 ## Regla de continuidad entre chats
 Este archivo es el registro persistente de decisiones y estado del proyecto. Al abrir un chat nuevo, pegar el siguiente pedido:
 “Continuá ClimaGo usando el registro maestro docs/ALERTAS-REGISTRO-MAESTRO.md. Primero leelo desde la rama integration/alerts-from-567917b y verificá en GitHub los SHA actuales de aplicación y Worker, PR #14/#4, últimos workflows y despliegues. No cambies producción ni fusiones PR. No me pidas repetir el contexto ni que dirija el trabajo. Actualizá el registro al cerrar cada hito.”
+
+
+## Bitácora de integración — 2026-12-08 (actualización)
+### Aplicación ClimaGo
+- Rama de integración: `integration/alerts-from-567917b`, derivada del commit original 567917b.
+- Se trasladaron desde el PR #14, sin incorporar la rama completa ni su historial divergente:
+  - `app.js`: clasificación geográfica CAP, geometrías, vigencia y nivel SAT; sincronización de ubicación principal con la suscripción.
+  - `scripts/refresh_smn_alerts.py`: catálogo por lotes, reconciliación CAP Alert/Update/Cancel, cobertura y tratamiento de HTTP 429.
+  - `service-worker.js`: solo conserva caché de catálogos válidos y marca explícitamente respuestas de caché antiguas.
+  - `index.html`, `styles.css` y cuatro suites de regresión.
+- Se adaptó `app.js` para consultar el endpoint dinámico `resource=alerts` del Worker aislado en vez de depender exclusivamente del archivo estático `data/smn-alerts.json`.
+- La respuesta Worker se transforma a los campos que espera la interfaz; se incorpora `lastSeen`, estado CAP, y geometría GeoJSON `MultiPolygon` para la clasificación de ubicación.
+- Se reconoció que el catálogo estático de la referencia estaba generado el 2026-11-15 y no era una fuente viva. No se copió ese archivo antiguo al nuevo branch.
+- Se agregó a CI una comprobación HTTP real del endpoint del Worker, con origen Pages, fecha verificable, estructura CAP y métricas de cobertura.
+- Workflow de aplicación run #323 (48100987646): `validate` success; `refresh` skipped. No modificó el catálogo de producción.
+- Último SHA de aplicación en esta bitácora: `0bf2b52cadfcd407dfd3236a303a4564d63c6302`.
+
+### Worker SMN
+- PR #4 se auditó: base `push-notifications-infra`, head `integration/worker-cap-lifecycle`; no se fusionó.
+- La rama del PR conserva cambios de ciclo de vida CAP y pasa validación previa; run #71 (48101192511) en curso al momento de esta actualización.
+- En la rama de pruebas aislada se corrigió CORS del endpoint `resource=alerts`: ahora exige origen permitido y responde mediante `jsonForOrigin`.
+- El endpoint dinámico de alertas ahora usa `Cache-Control: no-store` para evitar reutilizar una consulta vieja como si fuera actual.
+- Evidencia en vivo: la consulta HTTP real desde GitHub Actions encontró que el feed oficial `https://ssl.smn.gob.ar/CAP/AR.php` respondía “Sin Avisos Meteorologicos / No se han emitido Avisos Meteorologicos en la REPUBLICA ARGENTINA”. El Worker anterior lo interpretaba incorrectamente como `index-without-xml-links`, no como una respuesta oficial explícita sin avisos.
+- Se agregó `isExplicitNoAlertsFeed()` para reconocer únicamente esos mensajes oficiales explícitos. Si el feed no contiene XML y tampoco confirma explícitamente ausencia de avisos, el resultado sigue siendo `unavailable`/incompleto; no se infiere ausencia de riesgo.
+- Se agregaron pruebas unitarias para ambas variantes de mensaje oficial y para respuestas sin confirmación.
+- Se retiró el endpoint sintético temporal `alert-e2e-test` y su código de envío simulado del Worker aislado. El workflow fue simplificado para desplegar únicamente el Worker aislado y eliminar el secreto temporal E2E. No se debe volver a ejecutar notificaciones sintéticas como sustituto de alertas reales.
+- Rama Worker de integración: `integration/worker-cap-lifecycle`, último SHA registrado `e873cc99a7b3d807f97dc9b3be2fa2d3bb225155`.
+- Rama Worker aislada con cron: `integration/automation-test-worker-2026-12-03`, último SHA registrado `a4d8893e5b6502e1db36cfcbbf3154ba30baba18`. Workflow deploy run #24 (48101203565) pendiente al momento de esta actualización.
+
+### Pendientes inmediatos
+1. Confirmar que el deploy aislado #24 termina y elimina el secreto E2E temporal.
+2. Repetir la consulta real al endpoint Worker desde CI tras el nuevo despliegue; verificar que el mensaje explícito del SMN se transforma en `coverageComplete=true`, `status=complete`, fecha actual y cero alertas oficiales.
+3. Confirmar que el cron de 10 minutos persiste `lastScheduled` y que consulta el feed oficial. La ausencia actual de avisos no permite probar entrega Push real de un evento.
+4. Validar con fixture únicamente parser/update/cancel/deduplicación; separar claramente esta prueba de la entrega oficial real.
+5. Confirmar la vista Preview de Pages que publica el SHA exacto de esta rama. No desplegar producción ni fusionar PR.
+
+### Nota de seguridad
+La rama de automatización usa Worker y KV aislados. El Worker PR #4 contiene configuración de Preview separada; no copiar su `wrangler.toml` productivo ni desplegarlo con configuración de producción. La app de integración apunta al Worker aislado, no al Worker productivo.
