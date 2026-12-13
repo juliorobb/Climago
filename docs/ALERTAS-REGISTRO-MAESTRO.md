@@ -466,3 +466,35 @@ La ingesta está acoplada a la consulta de pantalla y a la consulta por ubicaci�
 - No cambiar la configuración de plan Cloudflare, no añadir servicios pagos, no modificar el KV productivo, no eliminar Python ni el catálogo estático todavía.
 - La implementación de almacenamiento canónico debe usar inicialmente el namespace KV de Preview ya separado. Evaluar límites y consistencia de KV antes de decidir el diseño final; no declarar resuelto el almacenamiento canónico solo por usar KV.
 - La rama Worker sigue siendo `integration/worker-cap-lifecycle`; el SHA actual inspeccionado es `c283ce1347c51330484a20a3cc94319e80b5726b`. No se realizaron cambios de código en esta auditoría.
+
+
+## Implementación de ingesta incremental CAP — 2026-12-13
+
+### Cambios en Worker, rama `integration/worker-cap-lifecycle`
+
+- `worker.js`:
+  - Se separó la ingestión CAP de la lectura de alertas. `resource=alerts` ahora lee la última instantánea completa de KV y calcula el alcance geográfico para las coordenadas solicitadas; no consulta el índice ni descarga XML del SMN.
+  - Se agregó una ingesta global reanudable con índice congelado por ciclo, cursor persistido, lotes secuenciales de hasta 20 XML por invocación y respeto de `Retry-After` tanto para el índice como para documentos individuales.
+  - Un HTTP 429 pausa la ingesta en el documento pendiente y no avanza el cursor; al vencer el plazo se reanuda el mismo documento.
+  - Los XML inválidos o fallidos impiden publicar el catálogo como completo. La instantánea anterior completa se conserva hasta que el nuevo ciclo termina sin fallos.
+  - El Cron avanza una sola ingesta global por ejecución y solo evalúa Push cuando la instantánea completa está publicada; ya no ejecuta una ingesta separada por ubicación.
+  - Se añadió `resource=ingest`, protegido por el secreto independiente `INGEST_TOKEN`, para avanzar manualmente la ingesta de Preview, dado que Cloudflare no ejecuta Cron Triggers en Workers Previews.
+  - La instantánea tiene un límite de seguridad de 20 MiB, inferior al máximo por valor de KV.
+- `worker.test.js`:
+  - Se agregaron pruebas para procesamiento por lotes y publicación atómica, pausa/reanudación con Retry-After, rechazo de cobertura ante XML inválido y lectura geográfica desde la instantánea sin fetch externo.
+- Commits de esta etapa:
+  - `7f73fc49e04ace1424b16954f7c5a2e37aa66690`
+  - `971386ecd77da86427dd544bc277c38a687eab67`
+  - `a3a15a13d46cadcb27114d9555fbef365f89902f`
+  - `e5ed286375860ea7f7e141b2e0e237c598088df3`
+  - `b8883bf6c4708ce6b7b3a34d7f5b4930c9ccfafc`
+  - `b013876004b45d66fd1bef9181492d34a22929ed`
+- CI Worker: run #124, ID `49135079439`, evento pull_request, SHA `b013876004b45d66fd1bef9181492d34a22929ed`: **success**. `npm run check` y `wrangler deploy --dry-run` completaron correctamente. El dry-run no despliega.
+- No se fusionó PR #4 ni se desplegó Preview o producción. No se modificaron secretos ni namespaces KV.
+
+### Estado y bloqueo concreto
+
+- La arquitectura de ingesta/lectura y las pruebas automatizadas están implementadas y pasan CI.
+- La validación real en Preview todavía requiere ejecutar el workflow manual de despliegue y poblar el KV Preview. Para ello el endpoint exige el secreto independiente `INGEST_TOKEN`; no se reutiliza ninguna clave VAPID.
+- Hasta que Preview tenga ese secreto y se ejecute la ingesta, no hay evidencia de cobertura real completa ni de funcionamiento E2E con el SMN.
+- La configuración de producción permanece sin tocar. El Cron de producción usará el KV productivo existente únicamente cuando exista un despliegue autorizado; esta sesión no lo publicó.
