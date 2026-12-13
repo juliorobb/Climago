@@ -225,3 +225,78 @@ Solicitar autorización puntual antes de publicar una Preview aislada del Worker
 - La consulta es de solo lectura; no escribe KV, no envía Push y no toca producción.
 - La consulta automática todavía no se ha ejecutado: requiere volver a iniciar manualmente el workflow de Preview con `confirm_preview=true`. El conector GitHub disponible en esta sesión no expone una acción de `workflow_dispatch`.
 - Hasta que esa ejecución finalice, la causa raíz de los 110 fallos sigue sin determinarse. No declarar resuelto el problema de cobertura.
+
+
+## Auditoría de trazabilidad y arquitectura — 2026-12-13
+
+### Referencias verificadas al iniciar esta auditoría
+- Aplicación: rama `integration/alerts-from-567917b`, HEAD `f20b646aa87bbc4196a8962d933dd22ef57b7582`.
+- Worker: rama `integration/worker-cap-lifecycle`, HEAD `81dff41e0b03ce466f3d04e75d2d870275d05f18`.
+- `app.js` (aplicación): blob `96f549fae2785bcc60edf4a6cf1707f9dc4abbdf`.
+- `scripts/refresh_smn_alerts.py`: blob `02893366827985a52098df005f9b34a9a947c2b7`.
+- Workflow Python `.github/workflows/smn-alerts-refresh.yml`: blob `194d54043c6faad95c49c180a6194ca49d5af7eb`.
+- `service-worker.js`: blob `fb26d6a464dee8f751a5368db235616a62c15d18`.
+- `worker.js`: blob `4eee4c5d10fd29c5e25f0139ef6024fdcb2e882a`.
+- Workflow Preview Worker `.github/workflows/deploy-worker.yml`: blob `2e24e48c683d35051ce5797a06b6fcb88ac00fc0`.
+- Estos SHA de archivos son blobs; los HEAD de rama son commits. No confundir ambas referencias.
+
+### Mapa verificable del circuito actual
+
+1. **GitHub Actions / Python (pipeline de catálogo estático)**
+   - El workflow `smn-alerts-refresh.yml` ejecuta `scripts/refresh_smn_alerts.py`.
+   - Python consulta feeds RSS CAP y el índice general del SMN, reúne URLs, selecciona un lote rotativo (por defecto 12), descarga XML secuencialmente con pausa, reconcilia Alert/Update/Cancel e historial, y genera `data/smn-alerts.json`.
+   - El JSON incluye `generatedAt`, estado/cobertura, fuentes, errores, cursor e historial.
+   - El workflow puede confirmar y hacer push del JSON cuando se ejecuta en ramas admitidas por el job `refresh`.
+   - El workflow declara un cron horario `17 * * * *`; GitHub ejecuta los schedules desde la rama por defecto del repositorio, no desde esta rama de integración. En esta rama, el job `refresh` queda excluido para push/dispatch según sus condiciones; PR #14 tiene un tratamiento especial.
+   - Esta ruta obtiene y procesa CAP independientemente del Worker.
+
+2. **Cloudflare Worker (pipeline dinámico y Push)**
+   - `worker.js` consulta directamente `https://ssl.smn.gob.ar/CAP/AR.php`, extrae URLs XML y descarga documentos para cada solicitud `resource=alerts`.
+   - El Worker procesa CAP, geometría, estado, vigencia y cobertura y devuelve `cap.alerts`, métricas y alertas locales.
+   - `app.js` llama directamente a `PUSH_WORKER_URL/?resource=alerts&lat=...&lon=...`; el Worker es, por tanto, la fuente activa que consume la pantalla de alertas en el flujo inspeccionado.
+   - El método `scheduled()` llama a `runScheduledAlerts()`, que vuelve a invocar `getAlerts()` por ubicación y, con cobertura completa, selecciona avisos elegibles para Push.
+   - `wrangler.toml` declara Cron `*/10 * * * *` y KV productivo, además de KV de Preview. La documentación y workflow indican que Cloudflare no ejecuta Cron Triggers en Workers Previews; el Cron solo puede darse por operativo en el entorno donde esté desplegado como Worker con triggers activos.
+
+3. **PWA / caché**
+   - `service-worker.js` define `/data/smn-alerts.json` como ruta de datos y una estrategia network-first que puede guardar una respuesta JSON válida y marcar la copia local como antigua si falla la red.
+   - En el flujo de alertas de `app.js` inspeccionado, la interfaz consulta el Worker directamente y no solicita `/data/smn-alerts.json`.
+   - La existencia del archivo estático y de la regla de caché no prueba que sean la fuente activa de la pantalla actual. La ruta parece heredada o secundaria en el flujo vigente; no eliminarla hasta completar búsqueda de referencias, pruebas y análisis de compatibilidad.
+
+### Duplicación comprobada y alcance de la inconsistencia
+
+- **Comprobado:** Python y Worker obtienen feeds/índice CAP y descargan/procesan documentos CAP por separado. Tienen políticas diferentes: Python usa lotes rotativos, secuenciales y pausa entre solicitudes; Worker usa lotes/concurrencia propia y ejecuta consulta también en cada lectura de alertas y en el Cron.
+- **Comprobado:** ambas rutas mantienen resultados/estados independientes. Python escribe el JSON estático; Worker devuelve una respuesta dinámica y mantiene estado de suscripciones/deduplicación Push en KV.
+- **Comprobado:** la interfaz actual consultada usa el resultado dinámico del Worker, no el JSON Python, para renderizar alertas.
+- **No demostrado todavía:** que el JSON Python y el catálogo Worker hayan mostrado simultáneamente alertas contradictorias a la interfaz; tampoco se ha probado que el JSON estático sea consumido por otro módulo o versión publicada.
+- **Riesgo técnico verificable:** las dos rutas pueden observar conjuntos distintos de documentos y estados debido a ventanas, lotes, límites HTTP, tiempos y reglas de reconciliación diferentes. El Worker puede consultar repetidamente el mismo catálogo por lectura y por Cron, mientras Python mantiene su propia rotación.
+- **No atribuir la limitación HTTP 429 a la concurrencia sin una prueba controlada.** La última evidencia Preview conocida mostró 159 documentos detectados, 12 intentos, 0 descargas, 0 fallos contados y `rateLimited=true`; el Worker no contabilizaba ese 429 como fallo de documento en el desglose anterior. La causa exacta del límite y su alcance siguen pendientes.
+
+### Arquitectura objetivo propuesta (todavía no aplicada)
+
+Adoptar un único pipeline de ingestión CAP con una única representación persistida y versionada del estado validado. Separar responsabilidades:
+- **Ingestor único:** consulta fuentes SMN, descarga XML con política de tasa controlada, procesa CAP y reconcilia Alert/Update/Cancel.
+- **Almacenamiento canónico:** persiste catálogo normalizado, cobertura, `generatedAt`, última consulta, cursor/estado de ingestión y errores. Una actualización incompleta no debe sobrescribir un estado completo reciente ni presentarse como ausencia de alertas.
+- **Worker API:** sirve el estado canónico por ubicación y gestiona suscripciones, elegibilidad, deduplicación y Push; no vuelve a descargar el catálogo completo por cada petición de pantalla.
+- **Aplicación:** consume exclusivamente la API del Worker y muestra claramente datos completos, parciales, antiguos o no verificables.
+- **GitHub Actions:** CI, pruebas, validaciones de contrato y automatización de desarrollo/documentación; no mantener un segundo productor de alertas.
+- La selección concreta del almacenamiento canónico y la migración de Python/Worker quedan pendientes de verificar límites, costos, persistencia, atomicidad, retención, acceso y compatibilidad. No eliminar componentes ni cambiar namespaces/configuración hasta terminar esa evaluación.
+
+### Automatizaciones y agentes — inventario confirmado
+
+- **Implementados:** GitHub Actions para validación/refresh en el repositorio de aplicación; GitHub Actions para validación y despliegue manual de Preview Worker; Cron Trigger declarado en Wrangler para el entorno Worker desplegado con triggers; suites automatizadas Python/Node.
+- **No equivalen a agentes autónomos:** workflows, Cron y pruebas son automatizaciones deterministas. No se encontró evidencia en los archivos inspeccionados de agentes IA persistentes que planifiquen, auditen, corrijan o supervisen continuamente.
+- **Propuesto, no implementado:** coordinación IA, auditoría automática inteligente, generación de PR correctivos y supervisión con análisis de incidentes. No introducir un agente con permisos de escritura/producción hasta evaluar costo, secretos, alcance de permisos y aprobación humana.
+- Prioridad inmediata: reforzar observabilidad, pruebas de contrato y monitoreo determinista con herramientas ya disponibles; después evaluar IA como asistente de diagnóstico/PR, manteniendo aprobación para cambios sensibles.
+
+### Próximas acciones de implementación
+
+1. Completar inventario de consumidores/referencias del JSON estático y de todos los caminos de ingestión, incluyendo flujos de despliegue y ramas activas.
+2. Instrumentar el Worker para contar explícitamente respuestas HTTP 429 como fallos/reintentos y registrar Retry-After si existe; agregar pruebas reproducibles sin golpear repetidamente al SMN.
+3. Medir límites y comparar la política de descarga Python/Worker mediante fixtures y una prueba de baja frecuencia controlada.
+4. Evaluar almacenamiento canónico disponible y costos/atomicidad antes de decidir la migración.
+5. Implementar en etapas la ingestión única y hacer que la API Worker lea el estado persistido; conservar compatibilidad hasta verificar consumidores.
+6. Actualizar este registro con cada commit, test y evidencia. Mantener las cinco modificaciones de consolidación selectiva ya aprobadas.
+7. No fusionar PR ni desplegar producción sin autorización expresa.
+
+### Directriz permanente
+No mantener dos procesos independientes como autoridades paralelas del estado CAP. La arquitectura final debe tener una única fuente de verdad, con trazabilidad de origen, versión, cobertura, vigencia y estado de reconciliación. Esta decisión de destino no autoriza por sí sola borrar Python, eliminar `data/smn-alerts.json`, cambiar KV ni modificar despliegues.
