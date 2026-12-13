@@ -396,3 +396,26 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
    - Límite: falta la comprobación visual/funcional de la rama canónica en Android; el Preview de Pages reportado en PR #14 pertenece a una rama divergente y no sirve como evidencia de la integración canónica.
 
 **Conclusión de matriz:** las cinco modificaciones están implementadas en sus partes de código y cuentan con regresiones automatizadas aprobadas. No se consideran cerradas como integración de extremo a extremo: permanecen pendientes la cobertura CAP real, la consulta diagnóstica de los fallos, la fuente única de datos, la Preview verificable de la app y la recepción de una alerta oficial Push en Android.
+
+
+## Diagnóstico CAP manual ejecutado y ampliación de observabilidad — 2026-12-13
+
+### Ejecución manual confirmada
+- El usuario ejecutó correctamente `Deploy ClimaGo Worker Preview (manual)`, run #5, ID `49131305108`, sobre el SHA `544cd4e3630859912aa9bf990255e367512d0b85`.
+- El job `preview` terminó `success`: validación Worker, despliegue de Preview aislada y consulta CAP completados.
+- Preview actualizada por ese run: `https://integration-worker-cap-lifecycle-climago-smn.juliorobbles01.workers.dev`; deployment único `https://96537b69-climago-smn.juliorobbles01.workers.dev`.
+- Consulta con origen autorizado `https://climago.pages.dev`, coordenadas de prueba de Córdoba `-31.4201, -64.1888`, HTTP 200, `testedAt=2026-12-13T16:01:20.223Z`.
+- Resultado real: 165 documentos detectados y 165 intentados; 49 descargados; 116 fallidos; cobertura incompleta; `dataStatus=partial`; `rateLimited=false`; `failureReasons={network_error:116}`. La causa específica de red no estaba expuesta por la versión ejecutada.
+- Esto confirma que los 116 documentos no fallaron por HTTP 429 ni por rechazo de estructura CAP registrado; el `catch` anterior los agrupaba como `network_error`. No permite aún distinguir DNS, TLS, reset, conexión rechazada u otro motivo de transporte. No atribuirlo a concurrencia ni declarar causa raíz.
+
+### Instrumentación adicional añadida al Worker
+- En `integration/worker-cap-lifecycle`, commit `b51d738e49813c185cb5a4027e660848cc176e15`: se añadió `failureDiagnostics`, agrupando nombre de error, causa, código de red y mensaje limitado/sanitizado; se conservó `failureReasons` para compatibilidad.
+- Commit `c283ce1347c51330484a20a3cc94319e80b5726b`: se añadió una prueba que simula `ECONNRESET` y comprueba que el mensaje se sanitiza y no filtra URLs ni parámetros.
+- La rama Worker quedó 2 commits por delante de `544cd4e`, 0 por detrás; solo cambian `worker.js` y `worker.test.js`. No se modificaron `wrangler.toml`, secretos, KV ni producción.
+- Al registrar esta actualización no había aún una ejecución CI visible asociada al nuevo HEAD ni una nueva confirmación de Cloudflare Preview para esos commits. No marcar la instrumentación como validada/desplegada hasta comprobarlo.
+
+### Próximo paso
+1. Confirmar CI para el nuevo HEAD Worker y el Preview actualizado con la instrumentación.
+2. Ejecutar otra vez el workflow manual `Deploy ClimaGo Worker Preview (manual)` con `confirm_preview=true`, para que la consulta CAP registre `failureDiagnostics` con los motivos de red reales, sin exponer URLs ni secretos.
+3. Con esa evidencia, elegir una corrección basada en causa observada (por ejemplo, comportamiento de conexión/transporte), agregar prueba de regresión y repetir el diagnóstico.
+4. Mantener cobertura incompleta como estado seguro: no enviar Push automático mientras no se verifique cobertura completa.
