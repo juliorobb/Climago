@@ -339,3 +339,31 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
   - `npx wrangler deploy --dry-run`: correcto; no se desplegó el Worker.
 - Este control cierra una vía concreta de falso positivo de cobertura completa causada por respuestas HTTP 200 que no contienen XML CAP válido. No demuestra todavía que la ingesta real de los 159 documentos tenga cobertura completa ni que la causa de los 110 fallos anteriores esté resuelta.
 - El cierre E2E sigue condicionado a: ejecutar la consulta actualizada en Preview y obtener métricas reales de cada fallo; consolidar una única fuente canónica de datos con una decisión explícita y segura de almacenamiento/migración; validar la app y el Push desde el mismo catálogo. No se fusionó ningún PR ni se tocó producción.
+
+
+## Verificación de continuidad y Preview Worker — 2026-12-13 (sesión actual)
+
+### Referencias y ramas
+- La rama canónica de integración de la app sigue siendo `integration/alerts-from-567917b`, derivada de `567917b27a6f57c213cd5dbef6a57c0ea661dec4`.
+- Comparación GitHub contra el HEAD documental previamente registrado `1dc4547b2715fc1287cfc1192b94dcae7014d237`: la rama está 3 commits por delante y 0 por detrás; el diff contiene únicamente `docs/ALERTAS-REGISTRO-MAESTRO.md` (+39 líneas), sin cambios funcionales posteriores en la app.
+- La rama Worker `integration/worker-cap-lifecycle` coincide exactamente con `544cd4e3630859912aa9bf990255e367512d0b85`; no hay commits posteriores.
+- PR app #14 permanece abierto/draft y su rama `work/alertas-geografia-integracion-2026-11-17` está divergida respecto de su base: 77 commits ahead y 60 behind en la comparación actual. No usarla como línea de integración.
+- PR Worker #4 permanece abierto/draft, con base `push-notifications-infra` y head `integration/worker-cap-lifecycle`; la comparación muestra 30 commits ahead y 0 behind. No fusionado.
+
+### CI comprobada
+- App run #342, ID `49120536510`, SHA funcional `5b35716f68f6e279b985465603ecf96d8f761298`: job `validate` success; validación de código, consulta viva al Worker aislado y verificación del Cron completadas. Job `refresh` skipped, por lo que esta ejecución no escribió el catálogo.
+- Worker run #103, ID `49129892830`, SHA `544cd4e3630859912aa9bf990255e367512d0b85`: job `validate` success; `npm install`, `npm run check` y `wrangler deploy --dry-run` completados. Suite: 25/25 pruebas según el resultado de CI. Dry-run no equivale a despliegue.
+
+### Preview del Worker — evidencia nueva
+- El comentario actualizado de Cloudflare en PR #4 confirma que el commit `544cd4e` fue desplegado automáticamente como Preview, no como producción, en el servicio `climago-smn`.
+- URL reportada por Cloudflare para esa Preview: `https://ebed5701-climago-smn.juliorobbles01.workers.dev`.
+- Cloudflare también reportó una Preview separada del servicio diagnóstico `climago-smn-diagnostico`: `https://b5af0d82-climago-smn-diagnostico.juliorobbles01.workers.dev`. No confundir ambos servicios ni asumir que son intercambiables.
+- `wrangler.toml` confirma un namespace KV de Preview separado del namespace productivo. Los Cron Triggers no se ejecutan en Workers Previews.
+- La existencia del deployment Preview no demuestra que se haya ejecutado la consulta diagnóstica `resource=alerts`, ni revela todavía el desglose real de los 110 fallos. El workflow manual `deploy-worker.yml` continúa requiriendo `workflow_dispatch` con `confirm_preview=true`; la integración GitHub disponible no ofrece esa acción.
+- No se obtuvo en esta sesión una respuesta verificable del endpoint Preview con métricas CAP. No declarar resuelta la cobertura ni la causa raíz de los fallos.
+
+### Siguiente punto de trabajo
+1. Obtener el diagnóstico vivo `resource=alerts` del Preview correspondiente al servicio `climago-smn`, con origen permitido `https://climago.pages.dev`, y registrar `failureReasons`, estado, cobertura y hora.
+2. Si el diagnóstico exige ejecutar el workflow manual, solicitar al usuario únicamente esa intervención puntual en GitHub Actions; no volver a desplegar ni alterar configuración.
+3. Corregir la causa raíz en la rama de integración, con pruebas deterministas y CI; mantener intactos producción, secretos y KV productivo.
+4. Retomar la consolidación de fuente CAP única solo después de completar el diagnóstico de ingesta y la evaluación de almacenamiento/compatibilidad ya establecida. No borrar Python ni el catálogo estático ni migrar KV por inferencia.
