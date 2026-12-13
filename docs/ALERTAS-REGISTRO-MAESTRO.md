@@ -311,3 +311,17 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 - HEAD Worker actualizado: `efc5a22cb186eaff900bf569e71ecc5109b4df6c`.
 - HEAD aplicación actualizado tras la auditoría documental: `1dc4547b2715fc1287cfc1192b94dcae7014d237`.
 - La validación del Worker está configurada para ejecutarse en push a `integration/worker-cap-lifecycle` mediante `.github/workflows/validate-worker.yml`. La consulta de ejecuciones asociadas al SHA inmediatamente después del push no devolvió runs; revisar nuevamente el historial antes de considerar los tests ejecutados.
+
+## Corrección de Retry-After del índice CAP y pruebas fail-closed — 2026-12-13
+
+- Worker, rama `integration/worker-cap-lifecycle`:
+  - Commit `31953cf10e91102304fe31c29dafcb6f3386a340`: cuando el índice CAP del SMN responde HTTP 429, el Worker ahora interpreta el encabezado `Retry-After` (segundos o fecha HTTP), en vez de informar siempre 60 segundos. Se mantiene el límite máximo de 3600 segundos y el valor de respaldo existente.
+  - Commit `9da721c9a7d2c34e9fc7c17d15c04a5008295343`: agrega dos pruebas deterministas: una verifica el `Retry-After: 125` del índice CAP; otra verifica que un índice HTTP 200 sin enlaces XML válidos ni confirmación oficial de ausencia se clasifique como `index-without-xml-links`, con cobertura incompleta.
+- Validación GitHub Actions Worker:
+  - Run #97, ID `49129709103`, evento push, SHA `9da721c9a7d2c34e9fc7c17d15c04a5008295343`: **success**.
+  - `npm run check`: 23/23 pruebas aprobadas, 0 fallidas.
+  - `npm install`: 0 vulnerabilidades reportadas.
+  - `npx wrangler deploy --dry-run`: correcto; solo simulación de empaquetado, sin despliegue.
+- La corrección cubre el 429 del índice y fortalece el comportamiento fail-closed. No demuestra por sí sola que se haya eliminado la causa de los 110 fallos observados en la consulta real previa.
+- La aplicación inspeccionada conserva un estado parcial explícito: si la cobertura no es completa, informa que no se pudo confirmar la ausencia de avisos y advierte que una lista vacía no equivale a ausencia de riesgo. Esa condición está en el código de integración, pero aún requiere validación E2E en una Preview que sirva el SHA correspondiente.
+- Pendientes que siguen bloqueando el cierre: ejecutar el diagnóstico actualizado en Preview para obtener el desglose real de fallos CAP; decidir e implementar, con evaluación de almacenamiento y compatibilidad, la fuente canónica única; verificar actualización/lectura del catálogo, geografía, ciclo Update/Cancel y Push en el entorno de prueba. No se desplegó producción ni se fusionó ningún PR.
