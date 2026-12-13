@@ -436,3 +436,33 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 - Hallazgo: esta ejecución confirma respuestas HTTP 429 del SMN al intentar descargar documentos CAP. La cobertura sigue incompleta. El workflow imprimió `diagnostics` y `failureReasons`, pero no incluyó el campo `failureDiagnostics` detallado en su salida, por lo que no hay evidencia de causa de transporte más específica.
 - Interpretación: la ejecución anterior con 116 `network_error` no debe generalizarse como causa única. En esta ejecución, la causa observada y clasificada es limitación HTTP 429. El intento de 12 documentos no permite concluir que los otros 153 estén disponibles o descargados.
 - Próximo trabajo: revisar el control de ritmo/reintentos y el uso de `Retry-After` en las descargas individuales de documentos CAP, con pruebas deterministas y sin martillar el feed del SMN. Mantener cobertura incompleta y Push automático bloqueado hasta lograr cobertura verificable. Sin merge ni producción.
+
+
+## Auditoría de causa raíz — descarga CAP y límites de ejecución — 2026-12-13
+
+### Evidencia confirmada
+- Worker actual, rama `integration/worker-cap-lifecycle`, SHA de código `c283ce1347c51330484a20a3cc94319e80b5726b`:
+  - `getAlerts()` descarga el índice CAP y luego intenta obtener todos los XML desde cada solicitud `resource=alerts`.
+  - El procesamiento usa `batchSize = 12` y `Promise.all`, por lo que abre hasta 12 descargas simultáneas.
+  - Ante la primera tanda con HTTP 429, corta el recorrido y devuelve cobertura parcial. No persiste un cursor de ingestión ni un catálogo CAP consolidado que permita continuar en la siguiente ejecución.
+  - El endpoint `resource=alerts` vuelve a ejecutar `getAlerts()`; la pantalla puede provocar nuevas descargas del índice y de documentos, en lugar de leer una instantánea ya procesada.
+  - El Cron también llama directamente a `getAlerts()` por ubicación; con varias ubicaciones repite la ingesta.
+- Ejecución manual #6, ID `49132209453`, job `151137713288`: HTTP 200 desde Preview, 165 documentos detectados, 12 intentados, 0 descargados, 12 fallidos por `http_429`; `rateLimited=true`, `coverageComplete=false`. Esto demuestra el bloqueo por 429 en esa tanda, no que los 165 documentos sean inválidos.
+- La página oficial RSS CAP consultada en vivo muestra avisos meteorológicos vigentes y numerosos enlaces XML CAP; por lo tanto, el problema no puede tratarse como “feed vacío”.
+- Cloudflare publica para Workers Free un máximo de 50 subrequests externos por invocación y para Workers Paid 10.000 por defecto. No se ha verificado el plan de la cuenta ClimaGo; no asumirlo. Fuente: https://developers.cloudflare.com/workers/platform/limits/ y https://developers.cloudflare.com/changelog/post/2026-02-11-subrequests-limit/.
+  
+### Causa arquitectónica confirmada
+La ingesta está acoplada a la consulta de pantalla y a la consulta por ubicación del Cron. La descarga masiva y concurrente vuelve a empezar desde cero, no conserva progreso y puede volver a golpear el SMN. La limitación HTTP 429 es un síntoma observado; el diseño actual amplifica las solicitudes y no puede garantizar cobertura completa de forma fiable.
+
+### Corrección objetivo — no desplegar a producción
+1. Separar ingestión del endpoint de lectura: el endpoint de la app debe leer el último catálogo persistido y devolver estado/cobertura/frescura; no descargar todos los XML.
+2. Crear ingestión incremental y reanudable con cursor/estado persistido en KV aislado de Preview, límites de lote/concurrencia conservadores y respeto estricto de `Retry-After`.
+3. Persistir resultados parciales sin presentarlos como completos; publicar una instantánea completa solo al terminar el ciclo y validar todos los documentos requeridos.
+4. Hacer que Cron avance la ingesta una vez por ciclo, y luego evalúe Push usando la misma instantánea completa por ubicación. No repetir ingesta por cada suscripción/ubicación.
+5. Agregar pruebas deterministas para 429 en índice y XML, Retry-After en segundos/fecha, reanudación del cursor, duplicados, interrupciones, cobertura parcial/completa y prevención de Push con instantánea incompleta.
+6. Verificar en Preview: avance de cursor, métricas, catálogo persistido, endpoint de lectura sin nuevas llamadas al SMN, geografía/CAP lifecycle y selección Push. Mantener producción y PRs sin tocar hasta autorización.
+
+### Restricciones
+- No cambiar la configuración de plan Cloudflare, no añadir servicios pagos, no modificar el KV productivo, no eliminar Python ni el catálogo estático todavía.
+- La implementación de almacenamiento canónico debe usar inicialmente el namespace KV de Preview ya separado. Evaluar límites y consistencia de KV antes de decidir el diseño final; no declarar resuelto el almacenamiento canónico solo por usar KV.
+- La rama Worker sigue siendo `integration/worker-cap-lifecycle`; el SHA actual inspeccionado es `c283ce1347c51330484a20a3cc94319e80b5726b`. No se realizaron cambios de código en esta auditoría.
