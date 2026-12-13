@@ -289,6 +289,30 @@ class CapGeometryTests(unittest.TestCase):
         self.assertEqual(result[0]["cancelledBy"], "cancel-456")
 
 
+    def test_expired_identifier_cannot_be_reactivated_by_stale_catalog_xml(self):
+        stamp = datetime.datetime(2026, 11, 16, 14, 0, tzinfo=datetime.timezone.utc)
+        previous = [{
+            "identifier": "alert-expired",
+            "url": "https://ssl.smn.gob.ar/expired.xml",
+            "messageType": "Alert",
+            "state": "expired",
+            "expires": "2026-11-16T13:00:00Z",
+            "lastSeen": "2026-11-16T13:30:00Z",
+        }]
+        stale_xml_record = {
+            "identifier": "alert-expired",
+            "url": "https://ssl.smn.gob.ar/expired.xml",
+            "messageType": "Alert",
+            "state": "active",
+            "expires": "2026-11-16T13:00:00Z",
+            "headline": "Versión vencida que sigue en el índice",
+        }
+        result = smn.reconcile_alerts(
+            previous, [stale_xml_record], {"https://ssl.smn.gob.ar/expired.xml"}, stamp
+        )
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["state"], "expired")
+
     def test_catalog_batch_is_bounded_and_rotates(self):
         urls = [f"https://ssl.smn.gob.ar/{i}.xml" for i in range(25)]
         first, cursor, truncated = smn.select_catalog_batch(urls, {}, 12)
