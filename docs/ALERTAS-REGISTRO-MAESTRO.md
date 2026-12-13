@@ -300,3 +300,14 @@ Adoptar un único pipeline de ingestión CAP con una única representación pers
 
 ### Directriz permanente
 No mantener dos procesos independientes como autoridades paralelas del estado CAP. La arquitectura final debe tener una única fuente de verdad, con trazabilidad de origen, versión, cobertura, vigencia y estado de reconciliación. Esta decisión de destino no autoriza por sí sola borrar Python, eliminar `data/smn-alerts.json`, cambiar KV ni modificar despliegues.
+
+
+## Corrección de observabilidad CAP — 2026-12-13
+
+- Worker, rama `integration/worker-cap-lifecycle`:
+  - Commit `7c814f1231c3e1f555dd0b17456bbdda433f356a`: `getAlerts` se exporta para permitir pruebas directas del flujo de descarga; las respuestas HTTP 429 de documentos CAP ahora incrementan `failedDocuments` y `failureReasons.http_429`, además de mantener `rateLimited=true`.
+  - Commit `efc5a22cb186eaff900bf569e71ecc5109b4df6c`: agrega una prueba con `fetch` simulado que verifica el caso de un documento 429, conteo de intentos/descargas/fallos, motivo, estado parcial y ausencia de cobertura completa.
+  - La prueba es determinista y no realiza llamadas al SMN. Aún no hay evidencia de ejecución CI posterior a estos commits; no declarar la prueba aprobada hasta leer el workflow.
+- HEAD Worker actualizado: `efc5a22cb186eaff900bf569e71ecc5109b4df6c`.
+- HEAD aplicación actualizado tras la auditoría documental: `1dc4547b2715fc1287cfc1192b94dcae7014d237`.
+- La validación del Worker está configurada para ejecutarse en push a `integration/worker-cap-lifecycle` mediante `.github/workflows/validate-worker.yml`. La consulta de ejecuciones asociadas al SHA inmediatamente después del push no devolvió runs; revisar nuevamente el historial antes de considerar los tests ejecutados.
