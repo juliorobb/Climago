@@ -325,3 +325,17 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 - La corrección cubre el 429 del índice y fortalece el comportamiento fail-closed. No demuestra por sí sola que se haya eliminado la causa de los 110 fallos observados en la consulta real previa.
 - La aplicación inspeccionada conserva un estado parcial explícito: si la cobertura no es completa, informa que no se pudo confirmar la ausencia de avisos y advierte que una lista vacía no equivale a ausencia de riesgo. Esa condición está en el código de integración, pero aún requiere validación E2E en una Preview que sirva el SHA correspondiente.
 - Pendientes que siguen bloqueando el cierre: ejecutar el diagnóstico actualizado en Preview para obtener el desglose real de fallos CAP; decidir e implementar, con evaluación de almacenamiento y compatibilidad, la fuente canónica única; verificar actualización/lectura del catálogo, geografía, ciclo Update/Cancel y Push en el entorno de prueba. No se desplegó producción ni se fusionó ningún PR.
+
+## Validación estructural de documentos CAP — 2026-12-13
+
+- Worker, rama `integration/worker-cap-lifecycle`:
+  - Commit `0c4014e8ccd2e24b98d5cdd7127ac11d1f5d3a11`: incorpora validación estructural mínima de documentos descargados. Una respuesta HTTP 200 que no contiene un documento CAP reconocible y con campos esenciales (identifier, sender, sent, status, msgType y scope) se cuenta como `invalid_cap_document`; no incrementa descargas exitosas ni puede completar cobertura.
+  - Commit `7a9866308abf493a511e35336391554e7eb70349`: agrega pruebas para un documento CAP válido, HTML de error y documento CAP incompleto, además de una prueba de integración donde el XML devuelve HTTP 200 pero no es CAP.
+  - La primera ejecución sobre ese commit (run #101, ID `49129830487`) detectó un defecto en la expresión regular de validación. Se corrigió en commit `544cd4e3630859912aa9bf990255e367512d0b85`; no se ocultó ni se consideró aprobado el intento fallido.
+- Validación final de la corrección:
+  - Worker run #103, ID `49129892830`, push, SHA `544cd4e3630859912aa9bf990255e367512d0b85`: **success**.
+  - `npm run check`: 25/25 pruebas aprobadas, 0 fallidas.
+  - `npm install`: 0 vulnerabilidades reportadas.
+  - `npx wrangler deploy --dry-run`: correcto; no se desplegó el Worker.
+- Este control cierra una vía concreta de falso positivo de cobertura completa causada por respuestas HTTP 200 que no contienen XML CAP válido. No demuestra todavía que la ingesta real de los 159 documentos tenga cobertura completa ni que la causa de los 110 fallos anteriores esté resuelta.
+- El cierre E2E sigue condicionado a: ejecutar la consulta actualizada en Preview y obtener métricas reales de cada fallo; consolidar una única fuente canónica de datos con una decisión explícita y segura de almacenamiento/migración; validar la app y el Push desde el mismo catálogo. No se fusionó ningún PR ni se tocó producción.
