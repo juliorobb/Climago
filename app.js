@@ -675,9 +675,18 @@ function getSmnGeographicStatus(alert,coords){
   // El Worker CAP devuelve geometría GeoJSON y el resultado de la intersección
   // con la ubicación consultada; el catálogo estático histórico usa polygons/circles.
   if(areas.some(area=>area&&area.geometry&&area.geometry.type==="MultiPolygon")){
-    const completeGeometry=areas.every(area=>area&&area.geometry&&area.geometry.type==="MultiPolygon"&&typeof area.affected==="boolean");
-    if(areas.some(area=>area?.affected===true))return "local";
-    return completeGeometry?"other":"unverifiable";
+    const validMultiPolygon=geometry=>{
+      const polygons=geometry?.coordinates;
+      return Array.isArray(polygons)&&polygons.length>0&&polygons.every(polygon=>
+        Array.isArray(polygon)&&polygon.length>0&&polygon.every(ring=>isValidCapPolygon(ring))
+      );
+    };
+    const validAreas=areas.map(area=>({
+      valid:Boolean(area&&area.geometry&&area.geometry.type==="MultiPolygon"&&validMultiPolygon(area.geometry)&&typeof area.affected==="boolean"),
+      affected:area?.affected===true
+    }));
+    if(validAreas.some(area=>area.valid&&area.affected))return "local";
+    return validAreas.every(area=>area.valid)?"other":"unverifiable";
   }
   let hasGeometry=false,hasIncompleteArea=false;
   for(const area of areas){
