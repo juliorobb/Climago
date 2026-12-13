@@ -160,3 +160,58 @@ La rama de automatización usa Worker y KV aislados. El Worker PR #4 contiene co
 - SHA actual de la rama de aplicación después del registro: este documento se actualiza mediante commit posterior; la rama de trabajo sigue siendo `integration/alerts-from-567917b`.
 
 - Actualización del propio registro: commit `81461aecd72a5cd26c1a9694756c65df4fb14924` (documentación únicamente). La última modificación funcional de la app sigue siendo `371123576021ff287207ce98923b9ac32da52202`; la referencia original `567917b` permanece preservada.
+
+## Actualización de implementación — 2026-12-13
+
+### Cambios realizados con autorización del usuario
+
+- App, rama `integration/alerts-from-567917b`:
+  - `app.js`: el contrato Worker → app ahora valida que cada `MultiPolygon` contenga polígonos y anillos GeoJSON válidos antes de clasificar una zona como local u otra región. Una geometría vacía, inválida o incompleta queda como `unverifiable`.
+  - `tests/test_smn_geography.test.js`: agrega pruebas del contrato GeoJSON: local, otra región, áreas incompletas, geometría vacía/inválida y coordenadas ausentes.
+  - `scripts/refresh_smn_alerts.py`: un identificador CAP previamente vencido permanece vencido si el XML antiguo sigue apareciendo en el índice. Los mensajes Update deben utilizar un identificador nuevo conforme al ciclo CAP.
+  - `tests/test_refresh_smn_alerts.py`: agrega regresión para impedir reactivar un identificador vencido.
+  - Commits: `bc14fed`, `4ac4753`, `e40f16d`, `c024457`, `5b35716`.
+  - HEAD verificado: `5b35716f68f6e279b985465603ecf96d8f761298`.
+
+- Worker, rama `integration/worker-cap-lifecycle`:
+  - `worker.test.js`: agrega pruebas integradas para que Update sustituya el aviso anterior, Cancel impida su selección para Push y los avisos vencidos no sean elegibles.
+  - `worker.js`: expone el desglose agregado de fallos de descarga CAP (`http_<status>`, `timeout`, `network_error`) para diagnosticar coberturas parciales sin registrar datos sensibles.
+  - Commits: `27247dd`, `357c3ed`.
+  - HEAD verificado: `357c3edf726f32d8f64e902a8747c9ed77e0e3e8`.
+
+### Validación automatizada
+
+- App — GitHub Actions run #342, ID `49120536510`: **success**.
+  - Geografía: 8/8.
+  - Service Worker: 8/8.
+  - Compatibilidad Push: 4/4.
+  - Python: 31/31.
+  - Validación sintáctica JavaScript/Python: correcta.
+  - Consulta del Worker aislado y verificación del Cron: completadas.
+- Worker — GitHub Actions run #80, ID `49120610079`: **success**.
+  - `npm run check`: correcto, 20/20 pruebas.
+  - `wrangler deploy --dry-run`: correcto. Es una simulación, no un despliegue.
+- La configuración de Preview revisada exige ejecución manual, confirmación explícita y rama `integration/worker-cap-lifecycle`. `wrangler.toml` define un KV separado para Previews. La clave privada VAPID no está almacenada en el archivo.
+- No se fusionó ningún PR, no se modificó `main`, no se desplegó Worker ni aplicación y no se alteraron secretos ni namespaces.
+
+### Hallazgo real pendiente — no declarar cerradas las alertas
+
+La consulta del Worker aislado realizada por el run #342 a las coordenadas de prueba de Córdoba (`-31.4201, -64.1888`) devolvió:
+
+- Documentos detectados: 159.
+- Intentos: 159.
+- Descargas correctas: 49.
+- Fallos: 110.
+- Cobertura: incompleta (`coverageComplete=false`).
+- Avisos parseados: 49.
+- Avisos activos para Córdoba: 1.
+
+El Cron informó ejecución correcta (`*/10 * * * *`), con 1 suscripción, 1 ubicación y 0 envíos. El cero no demuestra una entrega fallida: con cobertura incompleta, el Worker omite correctamente los envíos automáticos. Tampoco demuestra entrega real de una alerta al Android.
+
+El Worker de integración ahora registra `failureReasons` para distinguir HTTP no exitosos, timeout y errores de red. Ese cambio está validado por CI y dry-run, pero todavía no se ha desplegado a Preview; por eso aún no se dispone del desglose real de los 110 fallos.
+
+### Próximo paso obligatorio
+
+Solicitar autorización puntual antes de publicar una Preview aislada del Worker. Una vez autorizada, observar el desglose `failureReasons`, corregir la causa raíz sin tocar producción, repetir validación y completar el recorrido de una alerta CAP elegible hasta el proveedor Push. La recepción Android de una alerta SMN real sigue pendiente de evidencia.
+
+**Estado al cierre de esta actualización: integración reforzada y pruebas automatizadas aprobadas; alertas reales todavía no cerradas por cobertura CAP incompleta y falta de prueba E2E de entrega Push.**
