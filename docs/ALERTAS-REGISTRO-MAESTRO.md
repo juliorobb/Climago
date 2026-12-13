@@ -367,3 +367,32 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 2. Si el diagnóstico exige ejecutar el workflow manual, solicitar al usuario únicamente esa intervención puntual en GitHub Actions; no volver a desplegar ni alterar configuración.
 3. Corregir la causa raíz en la rama de integración, con pruebas deterministas y CI; mantener intactos producción, secretos y KV productivo.
 4. Retomar la consolidación de fuente CAP única solo después de completar el diagnóstico de ingesta y la evaluación de almacenamiento/compatibilidad ya establecida. No borrar Python ni el catálogo estático ni migrar KV por inferencia.
+
+
+## Matriz de las cinco modificaciones selectivas aprobadas — estado verificado
+
+1. **Contrato geográfico GeoJSON entre Worker y aplicación.**
+   - Implementado en la integración: el Worker entrega geometría GeoJSON y la app valida `MultiPolygon` antes de clasificar local/otra región; geometría inválida o incompleta queda no verificable.
+   - Evidencia: suite geográfica de la app aprobada en run #342 (8/8). El smoke test vivo del endpoint Worker también terminó correctamente en ese run.
+   - Límite: todavía no se ha observado una alerta real vigente con geometría en el recorrido completo hasta Android.
+
+2. **Regresión de vigencia de alertas CAP vencidas.**
+   - Implementada: un identificador vencido no vuelve a activarse porque el XML antiguo continúe apareciendo en el índice; se exige un nuevo identificador para una actualización CAP.
+   - Evidencia: suite Python de la app aprobada en run #342 (31/31); el Worker incluye prueba específica de exclusión de alertas vencidas, aprobada en run #103.
+
+3. **Ciclo CAP Alert/Update/Cancel integrado con selección Push.**
+   - Implementado y probado: Update sustituye la alerta referenciada, Cancel la retira del conjunto activo y ambas quedan excluidas de la selección de Push cuando corresponde; también se comprueban ubicación, vigencia y nivel SAT.
+   - Evidencia: Worker run #103, `npm run check`, 25/25 pruebas aprobadas. La compatibilidad de suscripciones Push de la app pasó 4/4 en run #342.
+   - Límite: no equivale a una entrega real. Sigue pendiente observar una alerta oficial elegible aceptada por el proveedor y recibida en Android.
+
+4. **Separación Cloudflare Preview/producción.**
+   - Configurada: `wrangler.toml` declara KV separado para Preview; el workflow manual exige `confirm_preview=true`; la clave privada VAPID no está en el archivo.
+   - Evidencia: Cloudflare informó Preview del commit `544cd4e` en el servicio `climago-smn`; Worker run #103 completó `wrangler deploy --dry-run`.
+   - Límite: Previews no ejecutan Cron Triggers. No se modificaron producción, secretos ni KV productivo.
+
+5. **Conservar funcionalidades existentes y verificar regresiones.**
+   - Alcance conservado: la integración selectiva se limita a alertas y Push; no se incorporan cambios generales de Inicio ni módulos ajenos.
+   - Evidencia automatizada: run #342 aprobó geografía 8/8, Service Worker 8/8, compatibilidad Push 4/4, Python 31/31 y los checks de endpoint/Cron.
+   - Límite: falta la comprobación visual/funcional de la rama canónica en Android; el Preview de Pages reportado en PR #14 pertenece a una rama divergente y no sirve como evidencia de la integración canónica.
+
+**Conclusión de matriz:** las cinco modificaciones están implementadas en sus partes de código y cuentan con regresiones automatizadas aprobadas. No se consideran cerradas como integración de extremo a extremo: permanecen pendientes la cobertura CAP real, la consulta diagnóstica de los fallos, la fuente única de datos, la Preview verificable de la app y la recepción de una alerta oficial Push en Android.
