@@ -67,6 +67,26 @@ test("old or missing per-alert checks downgrade active alerts to unconfirmed", (
   assert.equal(getSmnAlertState({state:"scheduled",onset:new Date(Date.now()+60*60*1000).toISOString(),lastSeen:new Date().toISOString(),...publicAlert}), "unconfirmed");
 });
 
+test("Worker GeoJSON MultiPolygon contract classifies local, other and unverifiable safely", () => {
+  const geoArea = {
+    geometry: {
+      type: "MultiPolygon",
+      coordinates: [[[
+        [-64.20, -31.40], [-64.10, -31.40], [-64.10, -31.50],
+        [-64.20, -31.50], [-64.20, -31.40]
+      ]]]
+    },
+    affected: true
+  };
+  assert.equal(getSmnGeographicStatus({areas:[geoArea]}, cordoba), "local");
+  assert.equal(getSmnGeographicStatus({areas:[{...geoArea, affected:false}]}, cordoba), "other");
+  assert.equal(getSmnGeographicStatus({areas:[{...geoArea, affected:false},{description:"Área incompleta"}]}, cordoba), "unverifiable");
+  assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"MultiPolygon",coordinates:[]},affected:false}]}, cordoba), "other");
+  assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"Polygon",coordinates:[]},affected:false}]}, cordoba), "unverifiable");
+  assert.equal(getSmnGeographicStatus({areas:[{...geoArea,affected:"false"}]}, cordoba), "unverifiable");
+  assert.equal(getSmnGeographicStatus({areas:[geoArea]}, {lat:null,lon:null}), "unverifiable");
+});
+
 test("SAT color is shown only when explicitly present in official CAP data", () => {
   const {getSmnAlertLevel} = sandbox.alertFns;
   assert.equal(getSmnAlertLevel({parameters:[{name:"SAT_COLOR",value:"Naranja"}]}), "naranja");
