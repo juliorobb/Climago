@@ -215,3 +215,13 @@ El Worker de integración ahora registra `failureReasons` para distinguir HTTP n
 Solicitar autorización puntual antes de publicar una Preview aislada del Worker. Una vez autorizada, observar el desglose `failureReasons`, corregir la causa raíz sin tocar producción, repetir validación y completar el recorrido de una alerta CAP elegible hasta el proveedor Push. La recepción Android de una alerta SMN real sigue pendiente de evidencia.
 
 **Estado al cierre de esta actualización: integración reforzada y pruebas automatizadas aprobadas; alertas reales todavía no cerradas por cobertura CAP incompleta y falta de prueba E2E de entrega Push.**
+
+
+## Actualización operativa — 2026-12-13 (diagnóstico Preview automatizado)
+
+- Worker, rama `integration/worker-cap-lifecycle`: se actualizó `.github/workflows/deploy-worker.yml` (commit `81dff41e0b03ce466f3d04e75d2d870275d05f18`).
+- Después de validar y desplegar la Preview aislada, el mismo workflow consulta `resource=alerts` con coordenadas de prueba de Córdoba (`-31.4201, -64.1888`) y cabecera `Origin: https://climago.pages.dev`, que cumple la lista de orígenes permitidos.
+- El workflow registra `diagnostics`, `failureReasons`, `dataStatus`, `rateLimited`, `coverageComplete` y estado HTTP. No registra claves ni datos de suscriptores.
+- La consulta es de solo lectura; no escribe KV, no envía Push y no toca producción.
+- La consulta automática todavía no se ha ejecutado: requiere volver a iniciar manualmente el workflow de Preview con `confirm_preview=true`. El conector GitHub disponible en esta sesión no expone una acción de `workflow_dispatch`.
+- Hasta que esa ejecución finalice, la causa raíz de los 110 fallos sigue sin determinarse. No declarar resuelto el problema de cobertura.
