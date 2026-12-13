@@ -81,7 +81,8 @@ test("Worker GeoJSON MultiPolygon contract classifies local, other and unverifia
   assert.equal(getSmnGeographicStatus({areas:[geoArea]}, cordoba), "local");
   assert.equal(getSmnGeographicStatus({areas:[{...geoArea, affected:false}]}, cordoba), "other");
   assert.equal(getSmnGeographicStatus({areas:[{...geoArea, affected:false},{description:"Área incompleta"}]}, cordoba), "unverifiable");
-  assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"MultiPolygon",coordinates:[]},affected:false}]}, cordoba), "other");
+  assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"MultiPolygon",coordinates:[]},affected:false}]}, cordoba), "unverifiable");
+  assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"MultiPolygon",coordinates:[]},affected:true}]}, cordoba), "unverifiable");
   assert.equal(getSmnGeographicStatus({areas:[{geometry:{type:"Polygon",coordinates:[]},affected:false}]}, cordoba), "unverifiable");
   assert.equal(getSmnGeographicStatus({areas:[{...geoArea,affected:"false"}]}, cordoba), "unverifiable");
   assert.equal(getSmnGeographicStatus({areas:[geoArea]}, {lat:null,lon:null}), "unverifiable");
