@@ -426,3 +426,13 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 - La prueba nueva de diagnóstico de red quedó incluida en `npm run check`; no se observan fallos en los pasos de validación ni en el dry-run.
 - Aún no hay confirmación de un nuevo despliegue Preview con estos dos commits. El diagnóstico #5 se ejecutó con el código anterior (`544cd4e`) y sus métricas no contienen `failureDiagnostics`.
 - Para obtener el detalle de `network_error`, volver a ejecutar una sola vez `Deploy ClimaGo Worker Preview (manual)` con `confirm_preview=true`. Esa ejecución actualizará la Preview aislada y realizará la consulta diagnóstica con la instrumentación nueva. No desplegar producción ni fusionar PR.
+
+
+### Diagnóstico CAP manual — ejecución #6 — 2026-12-13
+- El usuario ejecutó nuevamente el workflow manual. GitHub Actions run #6, ID `49132209453`, evento `workflow_dispatch`, SHA `c283ce1347c51330484a20a3cc94319e80b5726b`: **completed / success**.
+- Job `preview`, ID `151137713288`: todos los pasos completados correctamente, incluidos validación Worker, despliegue aislado y diagnóstico CAP.
+- Preview consultada: `https://integration-worker-cap-lifecycle-climago-smn.juliorobbles01.workers.dev`; origen autorizado `https://climago.pages.dev`; HTTP 200; `testedAt=2026-12-13T16:09:46.944Z`; coordenadas de prueba Córdoba `-31.4201, -64.1888`.
+- Resultado: 165 documentos detectados; 12 intentados; 0 descargados; 12 fallidos; `failureReasons={http_429:12}`; `dataStatus=rate_limited`; `rateLimited=true`; `coverageComplete=false`; estado `partial-rate-limited`.
+- Hallazgo: esta ejecución confirma respuestas HTTP 429 del SMN al intentar descargar documentos CAP. La cobertura sigue incompleta. El workflow imprimió `diagnostics` y `failureReasons`, pero no incluyó el campo `failureDiagnostics` detallado en su salida, por lo que no hay evidencia de causa de transporte más específica.
+- Interpretación: la ejecución anterior con 116 `network_error` no debe generalizarse como causa única. En esta ejecución, la causa observada y clasificada es limitación HTTP 429. El intento de 12 documentos no permite concluir que los otros 153 estén disponibles o descargados.
+- Próximo trabajo: revisar el control de ritmo/reintentos y el uso de `Retry-After` en las descargas individuales de documentos CAP, con pruebas deterministas y sin martillar el feed del SMN. Mantener cobertura incompleta y Push automático bloqueado hasta lograr cobertura verificable. Sin merge ni producción.
