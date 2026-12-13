@@ -419,3 +419,10 @@ No mantener dos procesos independientes como autoridades paralelas del estado CA
 2. Ejecutar otra vez el workflow manual `Deploy ClimaGo Worker Preview (manual)` con `confirm_preview=true`, para que la consulta CAP registre `failureDiagnostics` con los motivos de red reales, sin exponer URLs ni secretos.
 3. Con esa evidencia, elegir una corrección basada en causa observada (por ejemplo, comportamiento de conexión/transporte), agregar prueba de regresión y repetir el diagnóstico.
 4. Mantener cobertura incompleta como estado seguro: no enviar Push automático mientras no se verifique cobertura completa.
+
+
+### Validación de la instrumentación de errores — 2026-12-13
+- Worker CI run #107, ID `49131783167`, para el HEAD `c283ce1347c51330484a20a3cc94319e80b5726b`: job `validate` completó correctamente; `npm run check` y `wrangler deploy --dry-run` terminaron `success`. El job aparece completado con éxito; el listado del run aún figuraba `in_progress` al último sondeo.
+- La prueba nueva de diagnóstico de red quedó incluida en `npm run check`; no se observan fallos en los pasos de validación ni en el dry-run.
+- Aún no hay confirmación de un nuevo despliegue Preview con estos dos commits. El diagnóstico #5 se ejecutó con el código anterior (`544cd4e`) y sus métricas no contienen `failureDiagnostics`.
+- Para obtener el detalle de `network_error`, volver a ejecutar una sola vez `Deploy ClimaGo Worker Preview (manual)` con `confirm_preview=true`. Esa ejecución actualizará la Preview aislada y realizará la consulta diagnóstica con la instrumentación nueva. No desplegar producción ni fusionar PR.
