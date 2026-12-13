@@ -396,6 +396,13 @@ def reconcile_alerts(previous_alerts, parsed_records, current_catalog_urls, stam
         for item in previous_alerts
         if isinstance(item, dict) and item.get("identifier") and item.get("state") == "cancelled"
     }
+    # CAP identifiers are immutable: an expired identifier cannot become active
+    # again merely because its old XML remains listed in the SMN catalog.
+    previously_expired = {
+        item.get("identifier")
+        for item in previous_alerts
+        if isinstance(item, dict) and item.get("identifier") and item.get("state") == "expired"
+    }
     cancelled_by = {}
     updated_identifiers = referenced_ids_for(records, "update")
     for item in records:
@@ -411,6 +418,8 @@ def reconcile_alerts(previous_alerts, parsed_records, current_catalog_urls, stam
         if identifier in cancelled_by or identifier in previously_cancelled:
             item["state"] = "cancelled"
             item["cancelledBy"] = cancelled_by.get(identifier) or previously_cancelled.get(identifier, "")
+        elif identifier in previously_expired:
+            item["state"] = "expired"
         reconciled_records.append(item)
 
     current_keys = {item.get("identifier") for item in reconciled_records}
