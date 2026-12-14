@@ -144,7 +144,7 @@ document.getElementById("use-location").addEventListener("click",()=>{
 });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 
-const PUSH_WORKER_URL="https://push-notifications-infra-climago-smn.juliorobbles01.workers.dev";
+const PUSH_WORKER_URL="https://74e91cc2-climago-smn.juliorobbles01.workers.dev";
 function setPushStatus(message){const el=document.getElementById("push-subscription-status");if(el)el.textContent=message;}
 function base64UrlToBytes(value){
   const padding="=".repeat((4-value.length%4)%4);
