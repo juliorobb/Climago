@@ -49,7 +49,7 @@ jobs:
           python-version: "3.12"
       - name: Verify live ClimaGo Worker Preview and VAPID configuration
         env:
-          WORKER_URL: https://746b094a-climago-smn.juliorobbles01.workers.dev
+          WORKER_URL: https://169e689a-climago-smn.juliorobbles01.workers.dev
           APP_ORIGIN: https://integration-alertas-stage1-p.climago.pages.dev
         run: |
           node --input-type=module <<'NODE'
