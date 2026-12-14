@@ -47,6 +47,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify live ClimaGo Worker Preview and VAPID configuration
+        env:
+          WORKER_URL: https://746b094a-climago-smn.juliorobbles01.workers.dev
+          APP_ORIGIN: https://integration-alertas-stage1-p.climago.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.WORKER_URL;
+          const origin = process.env.APP_ORIGIN;
+          const get = async (resource, params = {}) => {
+            const url = new URL(base);
+            url.searchParams.set('resource', resource);
+            for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
+            const response = await fetch(url, {headers:{Origin:origin,Accept:'application/json'},signal:AbortSignal.timeout(30000)});
+            const body = await response.json();
+            if (!response.ok) throw new Error(resource+' respondió HTTP '+response.status+': '+JSON.stringify(body));
+            return body;
+          };
+          const health = await get('health');
+          if (!health.ok || !health.pushStorageConfigured || !health.pushKeysConfigured)
+            throw new Error('Worker Preview sin KV o claves VAPID configuradas: '+JSON.stringify(health));
+          const key = await get('push-public-key');
+          if (typeof key.publicKey !== 'string' || key.publicKey.length < 40)
+            throw new Error('La clave pública VAPID no está disponible.');
+          const result = await get('alerts',{lat:-31.4201,lon:-64.1888});
+          const cap = result.cap;
+          if (!cap || cap.coverageComplete !== true || cap.dataStatus !== 'ok' || (cap.failedDocuments||0)!==0)
+            throw new Error('El snapshot CAP de Preview no está completo: '+JSON.stringify(cap?.diagnostics||cap));
+          console.log('CLIMAGO_LIVE_PREVIEW='+JSON.stringify({
+            health:'ok',kv:true,vapidPublicKey:true,capStatus:cap.dataStatus,
+            discovered:cap.feedItemsFound,downloaded:cap.downloadedDocuments,
+            failed:cap.failedDocuments,coverageComplete:cap.coverageComplete,
+            cordobaLocalAlerts:(cap.activeForLocation||[]).length,
+          }));
+          NODE
       - name: Validate alert code without contacting the SMN
         run: |
           node --check app.js
