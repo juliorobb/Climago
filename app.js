@@ -84,7 +84,7 @@ function readLocations(){
 }
 function saveLocations(list){localStorage.setItem(LOCATIONS_KEY,JSON.stringify(list));}
 function primaryId(list){const stored=localStorage.getItem(PRIMARY_KEY);return list.some(l=>l.id===stored)?stored:(list[0]?.id||"");}
-function setPrimary(id){localStorage.setItem(PRIMARY_KEY,id);renderLocations();}
+function setPrimary(id){localStorage.setItem(PRIMARY_KEY,id);renderLocations();document.dispatchEvent(new Event("climago-location-updated"));}
 function updateCurrentLocationLabel(list){
   const primary=list.find(l=>l.id===primaryId(list));
   document.getElementById("current-location-label").textContent=primary?`${primary.name} ▾`:"Agregar ubicación ▾";
@@ -187,6 +187,23 @@ async function enablePushNotifications(){
     button.textContent="Reintentar activación";
   }finally{button.disabled=false;}
 }
+async function syncPushSubscriptionLocation(){
+  if(!("serviceWorker" in navigator)||!("Notification" in window)||Notification.permission!=="granted")return;
+  const location=getSmnAlertLocation();
+  const lat=Number(location?.lat),lon=Number(location?.lon);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  const registration=await navigator.serviceWorker.ready;
+  const subscription=await registration.pushManager?.getSubscription();
+  if(!subscription)return;
+  const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
+    method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
+    body:JSON.stringify({subscription:subscription.toJSON(),lat,lon,locationName:location.name||"Ubicación seleccionada"})
+  });
+  if(!response.ok)throw new Error("No se pudo actualizar la ubicación Push (HTTP "+response.status+").");
+}
+document.addEventListener("climago-location-updated",()=>{
+  syncPushSubscriptionLocation().catch(error=>console.warn("No se pudo sincronizar la ubicación Push:",error));
+});
 document.getElementById("push-enable-button")?.addEventListener("click",enablePushNotifications);
 async function restorePushSubscriptionStatus(){
   const button=document.getElementById("push-enable-button");
