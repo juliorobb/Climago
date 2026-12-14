@@ -59,7 +59,7 @@ jobs:
           python -m unittest discover -s tests -v
       - name: Verify live SMN CAP endpoint through isolated Worker
         env:
-          SMN_WORKER_URL: https://e90a33c9-climago-smn.juliorobbles01.workers.dev
+          SMN_WORKER_URL: https://746b094a-climago-smn.juliorobbles01.workers.dev
           SMN_APP_ORIGIN: https://climago.pages.dev
         run: |
           node --input-type=module <<'NODE'
