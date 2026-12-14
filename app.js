@@ -170,14 +170,16 @@ async function enablePushNotifications(){
     if(!keyData.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
     let subscription=await registration.pushManager.getSubscription();
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
-    if(!Number.isFinite(activeCoords.lat)||!Number.isFinite(activeCoords.lon))throw new Error("No hay coordenadas válidas para la ubicación seleccionada.");
+    const pushLocation=getSmnAlertLocation();
+    const pushLat=Number(pushLocation?.lat),pushLon=Number(pushLocation?.lon);
+    if(!Number.isFinite(pushLat)||!Number.isFinite(pushLon))throw new Error("La ubicación principal no tiene coordenadas válidas. Actualizá sus datos en Mis lugares.");
     const saveResponse=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
       method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
-      body:JSON.stringify({subscription:subscription.toJSON(),lat:activeCoords.lat,lon:activeCoords.lon,locationName:activeCoords.name||"Ubicación seleccionada"})
+      body:JSON.stringify({subscription:subscription.toJSON(),lat:pushLat,lon:pushLon,locationName:pushLocation.name||"Ubicación seleccionada"})
     });
     const saved=await saveResponse.json().catch(()=>({}));
     if(!saveResponse.ok||!saved.ok)throw new Error(saved.error||"No se pudo guardar la suscripción (HTTP "+saveResponse.status+").");
-    setPushStatus("Notificaciones activadas para "+(activeCoords.name||"tu ubicación")+". Este teléfono quedó registrado.");
+    setPushStatus("Notificaciones activadas para "+(pushLocation.name||"tu ubicación")+". Este teléfono quedó registrado.");
     const testButton=document.getElementById("push-test-button");if(testButton)testButton.disabled=false;
     button.textContent="Notificaciones activadas";
   }catch(error){
