@@ -498,3 +498,37 @@ La ingesta está acoplada a la consulta de pantalla y a la consulta por ubicaci�
 - La validación real en Preview todavía requiere ejecutar el workflow manual de despliegue y poblar el KV Preview. Para ello el endpoint exige el secreto independiente `INGEST_TOKEN`; no se reutiliza ninguna clave VAPID.
 - Hasta que Preview tenga ese secreto y se ejecute la ingesta, no hay evidencia de cobertura real completa ni de funcionamiento E2E con el SMN.
 - La configuración de producción permanece sin tocar. El Cron de producción usará el KV productivo existente únicamente cuando exista un despliegue autorizado; esta sesión no lo publicó.
+
+
+## Cierre de verificación Preview — 2026-12-14
+
+### Worker Preview e ingesta CAP
+- Worker branch: `integration/worker-cap-lifecycle`, HEAD `eef80df75ccd0be6981e2091b82d255f0af3869a`.
+- Workflow manual #13, run ID `49242756345`: **success**. Se desplegó Preview aislada, se aplicó el secreto independiente `INGEST_TOKEN` a esa Preview y se completó la ingesta CAP.
+- URL única de Preview con el secreto aplicado: `https://746b094a-climago-smn.juliorobbles01.workers.dev`. No es producción.
+- Ingesta: 117 documentos del feed detectados, 117 descargados, 110 alertas parseadas, 0 fallos; `coverageComplete=true`, `dataStatus=ok`.
+- Consulta `resource=alerts` desde el origen autorizado `https://climago.pages.dev`: HTTP 200. Para las coordenadas de Córdoba usadas en la verificación, 0 alertas locales coincidieron en ese snapshot. Esto describe ese instante y no sustituye una prueba con alerta local elegible.
+- Worker tests: 24/24 aprobadas. El workflow Preview no ejecuta Cron Triggers; no atribuirle actualización automática periódica.
+
+### Aplicación y comprobación de integración
+- App branch: `integration/alerts-from-567917b`, HEAD `512a8851357a15faeb58f02ed6beb7596a60afcc`.
+- Commits de esta etapa:
+  - `71adb2827e76adcb706c5eb1c44c698ce244b0d1`: URL de Worker Preview actualizada en `app.js`.
+  - `43e983bdbe8b3dd5fe419e4e8f8693b4e4fbacc7`: endpoint de validación CAP actualizado en workflow.
+  - `512a8851357a15faeb58f02ed6beb7596a60afcc`: comprobación de configuración Push en Preview.
+- App workflow #349, run ID `49243806398`: **success**. Validaciones de aplicación correctas; endpoint CAP Preview HTTP 200; cobertura completa; 110 alertas parseadas; 0 alertas locales para las coordenadas de Córdoba en ese snapshot.
+- La verificación `resource=health` confirmó `pushStorageConfigured=true` y `pushKeysConfigured=true`; `resource=push-public-key` devolvió HTTP 200 y una clave pública no vacía. No se registra ni se copia aquí el valor de la clave.
+- La comprobación de Cron que sigue dentro del workflow consultó el Worker anterior `climago-smn-automation-test`, no el nuevo Preview. Su éxito no prueba Cron en el nuevo Preview.
+- No se repitió la notificación sintética: el usuario ya confirmó que la prueba de notificación funciona. La validación pendiente es el ciclo de alertas oficiales reales, no volver a probar el botón de test.
+
+### Límites de cierre y seguridad de integración
+- La cobertura de la ingesta en Preview quedó demostrada para el snapshot de la ejecución indicada. No hay alerta local de Córdoba en ese snapshot; por tanto, no hubo evento real elegible para demostrar entrega Push SMN a Android.
+- No se verificó todavía una Preview de Pages que sirva exactamente el HEAD `512a885...` de la rama canónica; la URL histórica de Pages del registro no debe confundirse con esta versión actual.
+- PR App #14 sigue abierto/draft, pero su head es `work/alertas-geografia-integracion-2026-11-17` y su base `pronostico-luna-iconos-detalles`; no es la rama canónica `integration/alerts-from-567917b`. No usar ese PR para fusionar esta integración.
+- PR Worker #4 sigue abierto/draft, con head `integration/worker-cap-lifecycle` y base `push-notifications-infra`. Su head corresponde al Worker verificado, pero requiere revisión de diff/base antes de cualquier fusión.
+- Comparar ambas ramas canónicas directamente contra `main` muestra divergencias históricas; esa comparación no es la base de integración declarada en el registro. No rebasar, fusionar ni reemplazar la referencia `567917b` por conveniencia.
+- No se fusionó ningún PR, no se publicó producción, no se modificó el Inicio aprobado ni se alteraron secretos o KV productivos.
+
+### Estado de cierre
+**Implementación y validación automatizada/Preview de la ingesta CAP: aprobadas para el snapshot probado.**
+**Cierre funcional completo de alertas SMN + Push real: pendiente**, porque aún falta servir la rama canónica de la app en Pages Preview y observar una alerta oficial elegible para Córdoba que recorra el ciclo hasta Android. Si el SMN no publica una alerta local elegible durante la ventana de prueba, ese límite debe documentarse sin inventar una alerta ni sustituirla por una notificación sintética.
