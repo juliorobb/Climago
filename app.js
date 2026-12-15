@@ -808,6 +808,39 @@ function renderSmnAlerts(host,alerts,emptyText,geography="local"){
   if(!alerts.length){host.append(smnElement("div","empty-state",emptyText));return;}
   for(const alert of groupSmnAlerts(alerts))host.append(createSmnAlertCard(alert,geography));
 }
+function normalizeWorkerCapResponse(payload,now=Date.now()){
+  const cap=payload?.cap;
+  if(!cap||!Array.isArray(cap.alerts))throw new Error("El Worker no devolvió un catálogo CAP válido.");
+  const generatedAt=cap.completedAt||cap.generatedAt||payload.testedAt||null;
+  const generatedAtMs=generatedAt?Date.parse(generatedAt):NaN;
+  const stale=!Number.isFinite(generatedAtMs)||generatedAtMs>now+5*60*1000||(now-generatedAtMs>90*60*1000);
+  const alerts=cap.alerts.map(alert=>{
+    const msgType=String(alert.msgType||"").toLowerCase();
+    const effective=alert.effective||alert.onset||null;
+    const scheduled=effective&&Date.parse(effective)>now;
+    const areas=(Array.isArray(alert.areas)?alert.areas:[]).map(area=>{
+      const coordinates=area?.geometry?.coordinates;
+      const polygons=Array.isArray(coordinates)
+        ?coordinates.flatMap(polygon=>Array.isArray(polygon)?polygon.filter(ring=>Array.isArray(ring)):[])
+        :[];
+      return {...area,polygons,circles:[]};
+    });
+    return {
+      ...alert,
+      messageType:msgType,
+      state:msgType==="cancel"?"cancelled":scheduled?"scheduled":"active",
+      lastSeen:generatedAt,
+      dataStale:stale,
+      areas
+    };
+  });
+  return {
+    generatedAt,stale,alerts,
+    complete:cap.coverageComplete===true&&cap.dataStatus==="ok",
+    discovered:Number(cap.feedItemsFound??cap.diagnostics?.documentsFound??0),
+    downloaded:Number(cap.downloadedDocuments??cap.diagnostics?.documentsDownloaded??0)
+  };
+}
 let smnAlertsRequest=0;
 async function loadOfficialAlerts(){
   const activeHost=document.getElementById("smn-alerts-active");
@@ -838,32 +871,9 @@ async function loadOfficialAlerts(){
     if(!response.ok)throw new Error("El Worker de alertas respondió HTTP "+response.status);
     const payload=await response.json();
     if(requestId!==smnAlertsRequest)return;
-    const cap=payload?.cap;
-    if(!cap||!Array.isArray(cap.alerts))
-      throw new Error("El Worker no devolvió un catálogo CAP válido.");
-    const generatedAt=cap.completedAt||cap.generatedAt||payload.testedAt||null;
-    const generatedAtMs=generatedAt?Date.parse(generatedAt):NaN;
-    const stale=!Number.isFinite(generatedAtMs)||generatedAtMs>Date.now()+5*60*1000||(Date.now()-generatedAtMs>90*60*1000);
-    const alerts=cap.alerts.map(alert=>{
-      const msgType=String(alert.msgType||"").toLowerCase();
-      const effective=alert.effective||alert.onset||null;
-      const scheduled=effective&&Date.parse(effective)>Date.now();
-      const areas=(Array.isArray(alert.areas)?alert.areas:[]).map(area=>{
-        const coordinates=area?.geometry?.coordinates;
-        const polygons=Array.isArray(coordinates)
-          ?coordinates.flatMap(polygon=>Array.isArray(polygon)?polygon.filter(ring=>Array.isArray(ring)):[])
-          :[];
-        return {...area,polygons,circles:[]};
-      });
-      return {
-        ...alert,
-        messageType:msgType,
-        state:msgType==="cancel"?"cancelled":scheduled?"scheduled":"active",
-        lastSeen:generatedAt,
-        dataStale:stale,
-        areas
-      };
-    });
+    const normalized=normalizeWorkerCapResponse(payload);
+    const {generatedAt,stale,alerts}=normalized;
+    const cap=payload.cap;
     const classified=alerts.map(alert=>({alert,geo:getSmnGeographicStatus(alert,selectedCoords)}));
     const localAlerts=classified.filter(item=>item.geo==="local").map(item=>item.alert);
     const unverified=classified.filter(item=>item.geo==="unverifiable"&&["active","scheduled","unconfirmed"].includes(getSmnAlertState(item.alert))).map(item=>item.alert);
@@ -872,12 +882,12 @@ async function loadOfficialAlerts(){
     renderSmnAlerts(activeHost,active,"No se identificaron avisos oficiales que alcancen esta ubicación.");
     renderSmnAlerts(historyHost,history,"No hay avisos históricos correspondientes a esta ubicación.");
     if(unverifiedHost)renderSmnAlerts(unverifiedHost,unverified,"No hay avisos activos sin ubicación verificable.","unverifiable");
-    const complete=cap.coverageComplete===true&&cap.dataStatus==="ok";
+    const complete=normalized.complete;
     const currentAlerts=groupSmnAlerts(localAlerts.filter(a=>getSmnAlertState(a)==="active")).length;
     const scheduledAlerts=groupSmnAlerts(localAlerts.filter(a=>getSmnAlertState(a)==="scheduled")).length;
     const unconfirmedAlerts=groupSmnAlerts(localAlerts.filter(a=>getSmnAlertState(a)==="unconfirmed")).length;
-    const discovered=Number(cap.feedItemsFound??cap.diagnostics?.documentsFound??0);
-    const downloaded=Number(cap.downloadedDocuments??cap.diagnostics?.documentsDownloaded??0);
+    const discovered=normalized.discovered;
+    const downloaded=normalized.downloaded;
     const generated=generatedAt?formatSmnDate(generatedAt):"fecha no informada";
     const locationSummary=" Ubicación evaluada: "+(selectedCoords.name||"seleccionada")+". "+classified.filter(item=>item.geo==="other").length+" avisos de otras regiones no se muestran; "+classified.filter(item=>item.geo==="unverifiable").length+" no tienen geometría suficiente para confirmar si alcanzan esta ubicación.";
     if(complete){
