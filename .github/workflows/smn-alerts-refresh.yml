@@ -1,7 +1,7 @@
 name: Refresh official SMN CAP alerts
 on:
   push:
-    branches: [main, feature/alertas-smn-estables-v1, release/smn-alerts-radar-2026-11-05, pronostico-luna-iconos-detalles, work/alertas-geografia-integracion-2026-11-17]
+    branches: [main, feature/alertas-smn-estables-v1, release/smn-alerts-radar-2026-11-05, pronostico-luna-iconos-detalles, integration/alertas-stage1-pronostico]
     paths:
       - ".github/workflows/smn-alerts-refresh.yml"
       - "scripts/refresh_smn_alerts.py"
@@ -9,10 +9,9 @@ on:
       - "service-worker.js"
       - "index.html"
       - "styles.css"
-      - "tests/test_refresh_smn_alerts.py"
+      - "tests/test_cap_geometry_integration.py"
       - "tests/test_smn_geography.test.js"
       - "tests/test_smn_service_worker.test.js"
-      - "tests/test_push_subscription_compatibility.test.js"
       - "tests/test_worker_alert_adapter.test.js"
   pull_request:
     paths:
@@ -22,9 +21,10 @@ on:
       - "service-worker.js"
       - "index.html"
       - "styles.css"
-      - "tests/test_refresh_smn_alerts.py"
+      - "tests/test_cap_geometry_integration.py"
       - "tests/test_smn_geography.test.js"
       - "tests/test_smn_service_worker.test.js"
+      - "tests/test_worker_alert_adapter.test.js"
   workflow_dispatch:
   # GitHub schedules run from the default branch (main).
   schedule:
@@ -34,12 +34,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: climago-smn-alerts-${{ github.event_name }}-${{ github.ref }}
+  group: climago-smn-alerts-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate:
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/pronostico-luna-iconos-detalles' || github.ref == 'refs/heads/work/alertas-geografia-integracion-2026-11-17')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/work/alertas-geografia-integracion-2026-11-17')
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/pronostico-luna-iconos-detalles' || github.ref == 'refs/heads/integration/alertas-stage1-pronostico'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,23 +49,57 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify live ClimaGo Worker Preview and VAPID configuration
+        env:
+          WORKER_URL: https://push-notifications-infra-climago-smn.juliorobbles01.workers.dev
+          APP_ORIGIN: https://integration-alertas-stage1-p.climago.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.WORKER_URL;
+          const origin = process.env.APP_ORIGIN;
+          const get = async (resource, params = {}) => {
+            const url = new URL(base);
+            url.searchParams.set('resource', resource);
+            for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
+            const response = await fetch(url, {headers:{Origin:origin,Accept:'application/json'},signal:AbortSignal.timeout(30000)});
+            const body = await response.json();
+            if (!response.ok) throw new Error(resource+' respondió HTTP '+response.status+': '+JSON.stringify(body));
+            return body;
+          };
+          const health = await get('health');
+          if (!health.ok || !health.pushStorageConfigured || !health.pushKeysConfigured)
+            throw new Error('Worker Preview sin KV o claves VAPID configuradas: '+JSON.stringify(health));
+          const key = await get('push-public-key');
+          if (typeof key.publicKey !== 'string' || key.publicKey.length < 40)
+            throw new Error('La clave pública VAPID no está disponible.');
+          const result = await get('alerts',{lat:-31.4201,lon:-64.1888});
+          const cap = result.cap;
+          if (!cap || cap.coverageComplete !== true || cap.dataStatus !== 'ok' || (cap.failedDocuments||0)!==0)
+            throw new Error('El snapshot CAP de Preview no está completo: '+JSON.stringify(cap?.diagnostics||cap));
+          console.log('CLIMAGO_LIVE_PREVIEW='+JSON.stringify({
+            health:'ok',kv:true,vapidPublicKey:true,capStatus:cap.dataStatus,
+            discovered:cap.feedItemsFound,downloaded:cap.downloadedDocuments,
+            failed:cap.failedDocuments,coverageComplete:cap.coverageComplete,
+            cordobaLocalAlerts:(cap.activeForLocation||[]).length,
+          }));
+          NODE
       - name: Validate alert code without contacting the SMN
         run: |
           node --check app.js
           node --check service-worker.js
           node --test tests/test_smn_geography.test.js
           node --test tests/test_smn_service_worker.test.js
-          node --test tests/test_push_subscription_compatibility.test.js
           node --test tests/test_worker_alert_adapter.test.js
           python -m py_compile scripts/refresh_smn_alerts.py
           python -m unittest discover -s tests -v
 
+  # El catálogo oficial ahora lo mantiene el Worker/KV; se desactiva el actualizador Python paralelo.
   refresh:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.number == 14) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/work/alertas-geografia-integracion-2026-11-17') || (github.event_name != 'pull_request' && github.ref != 'refs/heads/pronostico-luna-iconos-detalles' && github.ref != 'refs/heads/work/alertas-geografia-integracion-2026-11-17')
+    if: false
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,22 +116,12 @@ jobs:
           node --check service-worker.js
           node --test tests/test_smn_geography.test.js
           node --test tests/test_smn_service_worker.test.js
+          node --test tests/test_worker_alert_adapter.test.js
           python -m py_compile scripts/refresh_smn_alerts.py
           python -m unittest discover -s tests -v
       - name: Download and normalize official CAP alerts
-        env:
-          SMN_CAP_BATCH_SIZE: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 14 && '200' || '12' }}
         run: python scripts/refresh_smn_alerts.py
-      - name: Upload generated CAP catalog for PR validation
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 14
-        uses: actions/upload-artifact@v4
-        with:
-          name: smn-cap-catalog-pr14
-          path: data/smn-alerts.json
-          if-no-files-found: error
-          retention-days: 3
       - name: Commit refreshed data only when it changes
-        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

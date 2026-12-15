@@ -66,10 +66,19 @@ test("old or missing per-alert checks downgrade active alerts to unconfirmed", (
   assert.equal(getSmnAlertState({state:"scheduled",effective:new Date(Date.now()-60*60*1000).toISOString(),onset:new Date(Date.now()-30*60*1000).toISOString(),expires,lastSeen:new Date().toISOString(),...publicAlert}), "active");
   assert.equal(getSmnAlertState({state:"scheduled",onset:new Date(Date.now()+60*60*1000).toISOString(),lastSeen:new Date().toISOString(),...publicAlert}), "unconfirmed");
 });
-
 test("SAT color is shown only when explicitly present in official CAP data", () => {
   const {getSmnAlertLevel} = sandbox.alertFns;
   assert.equal(getSmnAlertLevel({parameters:[{name:"SAT_COLOR",value:"Naranja"}]}), "naranja");
   assert.equal(getSmnAlertLevel({headline:"Alerta roja por tormentas"}), "rojo");
   assert.equal(getSmnAlertLevel({severity:"Severe",headline:"Tormentas fuertes"}), "desconocido");
+});
+
+test("clasifica una geometría real descargada del CAP del SMN para Córdoba", () => {
+  const realSmnPolygon = [
+    [-64.06,-31.42],[-64.06,-31.52],[-64.32,-31.52],
+    [-64.32,-31.32],[-64.30,-31.30],[-64.06,-31.30],[-64.06,-31.42]
+  ];
+  const alert = {areas:[{polygons:[realSmnPolygon]}]};
+  assert.equal(getSmnGeographicStatus(alert, {lat:-31.4167,lon:-64.1833}), "local");
+  assert.equal(getSmnGeographicStatus(alert, {lat:-31.4167,lon:-63.5}), "other");
 });

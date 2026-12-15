@@ -20,7 +20,6 @@ FEEDS = [
 ]
 INDEX_URL = ROOT + "/CAP/AR.php"
 OUTPUT = "data/smn-alerts.json"
-MAX_DOCUMENTS = 12
 REQUEST_DELAY_SECONDS = 1.25
 HISTORY_HOURS = 48
 USER_AGENT = "Mozilla/5.0 (compatible; ClimaGo/1.0; +https://github.com/juliorobb/Climago)"
@@ -65,6 +64,7 @@ def parse_time(value):
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
 
+
 def cap_event_start(record):
     """Use the later CAP effective/onset time as the earliest confirmed event start."""
     candidates = [
@@ -73,78 +73,6 @@ def cap_event_start(record):
     ]
     valid = [value for value in candidates if value is not None]
     return max(valid) if valid else None
-
-
-def request_text(url, accept):
-    request = urllib.request.Request(url, headers={
-        "User-Agent": USER_AGENT,
-        "Accept": accept,
-    })
-    with urllib.request.urlopen(request, timeout=15) as response:
-        status = response.status
-        content_type = response.headers.get("Content-Type", "")
-        body = response.read()
-    return status, content_type, body
-
-
-def fetch_cap_document(url):
-    """Fetch one CAP document once; callers stop the catalog batch on HTTP 429."""
-    return request_text(url, "application/cap+xml, application/xml, text/xml, */*")
-
-
-def valid_cap_url(raw, base):
-    if not raw:
-        return None
-    url = urllib.parse.urljoin(base, html.unescape(raw.strip()))
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("http", "https") or parsed.hostname != "ssl.smn.gob.ar":
-        return None
-    if not parsed.path.lower().endswith(".xml"):
-        return None
-    return urllib.parse.urlunparse(("https", parsed.netloc, parsed.path, "", parsed.query, ""))
-
-
-def rss_links(payload, feed_url):
-    links = []
-    try:
-        root = ET.fromstring(payload)
-    except ET.ParseError:
-        return links
-    for node in root.iter():
-        if local_name(node.tag) in ("item", "entry"):
-            for child in list(node):
-                if local_name(child.tag) == "link":
-                    value = child.attrib.get("href") or (child.text or "")
-                    url = valid_cap_url(value, feed_url)
-                    if url:
-                        links.append(url)
-    return links
-
-
-class AnchorParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag.lower() == "a":
-            for key, value in attrs:
-                if key.lower() == "href" and value:
-                    self.hrefs.append(value)
-
-
-def index_links(payload):
-    parser = AnchorParser()
-    parser.feed(payload.decode("utf-8", "replace"))
-    candidates = list(parser.hrefs)
-    candidates.extend(re.findall(r"""https?://[^\s"'<>]+?\.xml(?:\?[^\s"'<>]*)?""", payload.decode("utf-8", "replace"), re.I))
-    out = []
-    for raw in candidates:
-        url = valid_cap_url(str(raw), INDEX_URL)
-        if url:
-            out.append(url)
-    return out
-
 
 def parse_polygon(value):
     """Convert a complete CAP lat,lon ring into GeoJSON-order [lon, lat] pairs."""
@@ -224,18 +152,70 @@ def referenced_ids_for(records, message_type):
     }
 
 
-def merge_alert_records(retained, parsed_records):
-    """Keep one current record per CAP identifier; the newest parsed record wins."""
-    merged = {}
-    for item in retained:
-        key = item.get("identifier") or item.get("url") or item.get("headline")
-        if key:
-            merged[key] = item
-    for item in parsed_records:
-        key = item.get("identifier") or item.get("url") or item.get("headline")
-        if key:
-            merged[key] = item
-    return list(merged.values())
+def request_text(url, accept):
+    request = urllib.request.Request(url, headers={
+        "User-Agent": USER_AGENT,
+        "Accept": accept,
+    })
+    with urllib.request.urlopen(request, timeout=15) as response:
+        status = response.status
+        content_type = response.headers.get("Content-Type", "")
+        body = response.read()
+    return status, content_type, body
+
+
+def valid_cap_url(raw, base):
+    if not raw:
+        return None
+    url = urllib.parse.urljoin(base, html.unescape(raw.strip()))
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname != "ssl.smn.gob.ar":
+        return None
+    if not parsed.path.lower().endswith(".xml"):
+        return None
+    return urllib.parse.urlunparse(("https", parsed.netloc, parsed.path, "", parsed.query, ""))
+
+
+def rss_links(payload, feed_url):
+    links = []
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError:
+        return links
+    for node in root.iter():
+        if local_name(node.tag) in ("item", "entry"):
+            for child in list(node):
+                if local_name(child.tag) == "link":
+                    value = child.attrib.get("href") or (child.text or "")
+                    url = valid_cap_url(value, feed_url)
+                    if url:
+                        links.append(url)
+    return links
+
+
+class AnchorParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            for key, value in attrs:
+                if key.lower() == "href" and value:
+                    self.hrefs.append(value)
+
+
+def index_links(payload):
+    parser = AnchorParser()
+    parser.feed(payload.decode("utf-8", "replace"))
+    candidates = list(parser.hrefs)
+    candidates.extend(re.findall(r"""https?://[^\s"'<>]+?\.xml(?:\?[^\s"'<>]*)?""", payload.decode("utf-8", "replace"), re.I))
+    out = []
+    for raw in candidates:
+        url = valid_cap_url(str(raw), INDEX_URL)
+        if url:
+            out.append(url)
+    return out
 
 
 def cap_record(payload, url, stamp):
@@ -326,67 +306,18 @@ def cap_record(payload, url, stamp):
     return record
 
 
-def recently_processed_catalog_urls(alerts, parsed_records, freshness_cutoff):
-    """Only count URLs parsed with the current geometry-aware CAP schema."""
-    fresh = set()
-    for item in list(alerts or []) + list(parsed_records or []):
-        if not isinstance(item, dict) or item.get("geometrySchemaVersion") != 1:
-            continue
-        seen = parse_time(item.get("lastSeen"))
-        url = item.get("url")
-        if url and seen and seen >= freshness_cutoff:
-            fresh.add(url)
-    return fresh
-
-
-def select_catalog_batch(urls, previous_coverage, batch_size=MAX_DOCUMENTS):
-    """Select a bounded rotating batch and resume after the last successful download."""
-    if not urls:
-        return [], 0, False
-    try:
-        cursor = int((previous_coverage or {}).get("nextCursor", 0) or 0) % len(urls)
-    except (TypeError, ValueError):
-        cursor = 0
-    count = min(max(1, int(batch_size)), len(urls))
-    selected = [urls[(cursor + offset) % len(urls)] for offset in range(count)]
-    return selected, cursor, len(urls) > count
-
-
-def next_catalog_cursor(start_cursor, attempted_count, total_count):
-    """Advance past every attempted URL, including a document rejected with HTTP 429."""
-    if total_count <= 0:
-        return 0
-    return (max(0, int(start_cursor)) + max(0, int(attempted_count))) % total_count
-
-
-def download_cap_catalog(selected_urls, stamp):
-    """Download CAP documents sequentially and stop immediately when SMN rate-limits."""
-    parsed_records = []
-    failures = []
-    for index, url in enumerate(selected_urls):
-        if index:
-            time.sleep(REQUEST_DELAY_SECONDS)
-        try:
-            status, content_type, body = fetch_cap_document(url)
-            parsed_records.append(cap_record(body, url, stamp))
-        except urllib.error.HTTPError as error:
-            failures.append({"url": url, "error": f"HTTP {error.code}", "attempts": 1})
-            if error.code == 429:
-                print("HTTP 429 del SMN: se detiene la descarga del catálogo para respetar el límite y conservar los documentos ya procesados.")
-                break
-        except Exception as error:
-            failures.append({"url": url, "error": str(error)[:240], "attempts": 1})
-    return parsed_records, failures
-
-
-def load_previous():
-    try:
-        with open(OUTPUT, "r", encoding="utf-8") as file:
-            data = json.load(file)
-        return data if isinstance(data, dict) else {}
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-
+def merge_alert_records(retained, parsed_records):
+    """Keep one current record per CAP identifier; the newest parsed record wins."""
+    merged = {}
+    for item in retained:
+        key = item.get("identifier") or item.get("url") or item.get("headline")
+        if key:
+            merged[key] = item
+    for item in parsed_records:
+        key = item.get("identifier") or item.get("url") or item.get("headline")
+        if key:
+            merged[key] = item
+    return list(merged.values())
 
 def reconcile_alerts(previous_alerts, parsed_records, current_catalog_urls, stamp, previous_generated_at=""):
     """Reconcile CAP lifecycle messages, including messages found in one batch."""
@@ -473,6 +404,16 @@ def reconcile_alerts(previous_alerts, parsed_records, current_catalog_urls, stam
     all_alerts.sort(key=lambda item: (order.get(item.get("state"), 9), item.get("sent") or ""), reverse=False)
     return all_alerts
 
+
+def load_previous():
+    try:
+        with open(OUTPUT, "r", encoding="utf-8") as file:
+            data = json.load(file)
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
 def main():
     stamp = now_utc()
     previous = load_previous()
@@ -512,33 +453,50 @@ def main():
         feed_failures.append(f"indice_CAP_general: {error}")
         feed_status.append({"name": "indice_CAP_general", "httpStatus": None, "linksFound": 0, "ok": False})
 
-    # Priorizar los avisos de corto plazo y rotar el catálogo general en lotes pequeños.
-    unique_urls = list(dict.fromkeys(rss_discovered + index_urls))
-    previous_coverage = previous.get("coverage", {}) if isinstance(previous.get("coverage"), dict) else {}
-    try:
-        batch_size = int(os.environ.get("SMN_CAP_BATCH_SIZE", MAX_DOCUMENTS))
-    except (TypeError, ValueError):
-        batch_size = MAX_DOCUMENTS
-    batch_size = min(max(1, batch_size), max(1, len(unique_urls)))
-    selected_urls, start_cursor, truncated = select_catalog_batch(unique_urls, previous_coverage, batch_size)
-    parsed_records, failures = download_cap_catalog(selected_urls, stamp)
-    attempted_count = len(parsed_records) + len(failures)
-    next_cursor = next_catalog_cursor(start_cursor, attempted_count, len(unique_urls))
+    # Priorizar el índice vivo del SMN: el RSS general puede incluir rutas archivadas.
+    unique_urls = list(dict.fromkeys(index_urls + rss_discovered))
+    # Leer el catálogo completo en cada ejecución. La pausa entre documentos
+    # limita la frecuencia de solicitudes sin dejar avisos fuera por rotación.
+    selected_urls = list(unique_urls)
+    next_cursor = 0
+    truncated = False
+    parsed_records = []
+    failures = []
+    for index, url in enumerate(selected_urls):
+        if index:
+            time.sleep(REQUEST_DELAY_SECONDS)
+        try:
+            status, content_type, body = request_text(url, "application/cap+xml, application/xml, text/xml, */*")
+            parsed_records.append(cap_record(body, url, stamp))
+        except urllib.error.HTTPError as error:
+            failures.append({"url": url, "error": f"HTTP {error.code}"})
+            if error.code == 429:
+                break
+        except Exception as error:
+            failures.append({"url": url, "error": str(error)[:240]})
 
-    # Reconcile lifecycle messages and preserve relevant recent history.
+    # Reconcile CAP Update/Cancel references against current and retained records.
     current_catalog_urls = set(unique_urls)
     all_alerts = reconcile_alerts(
         previous_alerts, parsed_records, current_catalog_urls, stamp,
         previous.get("generatedAt", "")
     )
+    parsed_ids = {item.get("identifier") for item in parsed_records}
+    retained_count = sum(1 for item in all_alerts if item.get("identifier") not in parsed_ids)
 
     downloaded = len(parsed_records)
     # La cobertura solo es completa cuando todos los documentos del catálogo
     # fueron descargados y procesados correctamente en esta ejecución.
-    # La cobertura se mide en una ventana móvil, porque el catálogo se consulta por lotes.
-    freshness_cutoff = stamp - timedelta(hours=24)
-    recently_seen_urls = recently_processed_catalog_urls(all_alerts, parsed_records, freshness_cutoff)
-    catalog_fresh = bool(unique_urls) and all(url in recently_seen_urls for url in unique_urls)
+    fresh_cutoff = stamp - timedelta(hours=14)
+    fresh_urls = {item.get("url") for item in parsed_records if item.get("url")}
+    for old in previous_alerts:
+        if not isinstance(old, dict):
+            continue
+        old_url = old.get("url") or old.get("documentUrl")
+        old_seen = parse_time(old.get("lastSeen") or previous.get("generatedAt"))
+        if old_url in unique_urls and old_seen and old_seen >= fresh_cutoff:
+            fresh_urls.add(old_url)
+    catalog_fresh = bool(unique_urls) and all(url in fresh_urls for url in unique_urls)
     complete = (
         not feed_failures and catalog_fresh
         and downloaded == len(selected_urls) and not failures
@@ -554,17 +512,13 @@ def main():
             "discovered": len(unique_urls),
             "selected": len(selected_urls),
             "downloaded": downloaded,
-            "batchSize": batch_size,
             "truncated": truncated,
             "nextCursor": next_cursor,
-            "freshWindowHours": 24,
+            "freshWindowHours": 14,
             "catalogFresh": catalog_fresh,
             "feedSources": feed_status,
             "feedErrors": feed_failures,
-            "documentErrors": failures[:20],
-            "failedCount": len(failures),
-            "rateLimited": any(item.get("error") == "HTTP 429" for item in failures),
-            "unattemptedCount": max(0, len(unique_urls) - downloaded - len(failures)),
+            "documentErrors": failures[:10],
             "historyHours": HISTORY_HOURS,
         },
         "alerts": all_alerts,
@@ -579,7 +533,7 @@ def main():
         file.write("\n")
     print("SMN feeds:", json.dumps(feed_status, ensure_ascii=False))
     print("CAP links:", len(unique_urls), "| selected:", len(selected_urls), "| downloaded:", downloaded)
-    print("Complete:", complete, "| total alerts:", len(all_alerts), "| status:", state)
+    print("Complete:", complete, "| retained:", retained_count, "| status:", state)
     if feed_failures or failures:
         print("Warnings:", json.dumps({"feeds": feed_failures, "documents": failures}, ensure_ascii=False))
 

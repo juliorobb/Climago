@@ -11,7 +11,7 @@ assert.notEqual(end, -1, "Missing fetch handler boundary");
 const code = "const DATA_CACHE = \"climago-data-v1\";\n" + source.slice(start, end) + "\nglobalThis.alertCacheFns={networkFirstAlerts};";
 let fetchResult;
 let fetchError = null;
-let cached = new Response(JSON.stringify({alerts:[{identifier:"cached-alert"}]}), {
+let cached = new Response(JSON.stringify({status:"partial",generatedAt:new Date().toISOString(),alerts:[{identifier:"cached-alert"}]}), {
   headers:{"Content-Type":"application/json"}
 });
 let putCount = 0;

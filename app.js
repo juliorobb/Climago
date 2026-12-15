@@ -84,13 +84,7 @@ function readLocations(){
 }
 function saveLocations(list){localStorage.setItem(LOCATIONS_KEY,JSON.stringify(list));}
 function primaryId(list){const stored=localStorage.getItem(PRIMARY_KEY);return list.some(l=>l.id===stored)?stored:(list[0]?.id||"");}
-function setPrimary(id){
-  localStorage.setItem(PRIMARY_KEY,id);
-  renderLocations();
-  const selected=getSelectedCoordinates();
-  loadWeather(selected.lat,selected.lon,selected.name);
-  updateSavedPushLocation();
-}
+function setPrimary(id){localStorage.setItem(PRIMARY_KEY,id);renderLocations();document.dispatchEvent(new Event("climago-location-updated"));}
 function updateCurrentLocationLabel(list){
   const primary=list.find(l=>l.id===primaryId(list));
   document.getElementById("current-location-label").textContent=primary?`${primary.name} ▾`:"Agregar ubicación ▾";
@@ -139,7 +133,7 @@ document.getElementById("use-location").addEventListener("click",()=>{
     if(!localStorage.getItem(PRIMARY_KEY)||!list.some(l=>l.id===localStorage.getItem(PRIMARY_KEY)))localStorage.setItem(PRIMARY_KEY,id);
     button.disabled=false;button.textContent="⌖ Guardar mi ubicación actual";renderLocations();
     const primary=readLocations().find(l=>l.id===primaryId(readLocations()));
-    if(primary?.id===id){loadWeather(lat,lon,"Mi ubicación actual");updateSavedPushLocation();}
+    if(primary?.id===id)loadWeather(lat,lon,"Mi ubicación actual");
     if(weatherMap){weatherMap.setView([lat,lon],10);setMapMarker(lat,lon,"Mi ubicación actual");}
     alert(`Ubicación guardada. Coordenadas: ${lat.toFixed(5)}, ${lon.toFixed(5)}.`);
   },err=>{
@@ -151,7 +145,6 @@ document.getElementById("use-location").addEventListener("click",()=>{
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 
 const PUSH_WORKER_URL="https://push-notifications-infra-climago-smn.juliorobbles01.workers.dev";
-const PUSH_LOCATION_KEY="climago-push-location-v1";
 function setPushStatus(message){const el=document.getElementById("push-subscription-status");if(el)el.textContent=message;}
 function base64UrlToBytes(value){
   const padding="=".repeat((4-value.length%4)%4);
@@ -161,10 +154,6 @@ function base64UrlToBytes(value){
   return bytes;
 }
 async function enablePushNotifications(){
-  // La suscripción siempre queda asociada al lugar principal vigente, no a
-  // coordenadas antiguas que hayan quedado en activeCoords.
-  const selected=getSelectedCoordinates();
-  activeCoords={lat:selected.lat,lon:selected.lon,name:selected.name};
   const button=document.getElementById("push-enable-button");
   if(!("Notification" in window)){setPushStatus("Este navegador no admite notificaciones web.");return;}
   if(!("serviceWorker" in navigator)||!("PushManager" in window)){setPushStatus("Este navegador no admite notificaciones Push.");return;}
@@ -181,16 +170,16 @@ async function enablePushNotifications(){
     if(!keyData.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
     let subscription=await registration.pushManager.getSubscription();
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
-    const alertLocation=getSmnAlertLocation();
-    if(!Number.isFinite(alertLocation.lat)||!Number.isFinite(alertLocation.lon))throw new Error("La ubicación principal guardada no tiene coordenadas válidas para recibir alertas.");
+    const pushLocation=getSmnAlertLocation();
+    const pushLat=Number(pushLocation?.lat),pushLon=Number(pushLocation?.lon);
+    if(!Number.isFinite(pushLat)||!Number.isFinite(pushLon))throw new Error("La ubicación principal no tiene coordenadas válidas. Actualizá sus datos en Mis lugares.");
     const saveResponse=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
       method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
-      body:JSON.stringify({subscription:subscription.toJSON(),lat:alertLocation.lat,lon:alertLocation.lon,locationName:alertLocation.name||"Ubicación principal"})
+      body:JSON.stringify({subscription:subscription.toJSON(),lat:pushLat,lon:pushLon,locationName:pushLocation.name||"Ubicación seleccionada"})
     });
     const saved=await saveResponse.json().catch(()=>({}));
     if(!saveResponse.ok||!saved.ok)throw new Error(saved.error||"No se pudo guardar la suscripción (HTTP "+saveResponse.status+").");
-    try{localStorage.setItem(PUSH_LOCATION_KEY,JSON.stringify({lat:alertLocation.lat,lon:alertLocation.lon,name:alertLocation.name||"Ubicación principal"}));}catch{}
-    setPushStatus("Notificaciones activadas para "+(alertLocation.name||"tu ubicación principal")+". Este teléfono quedó registrado.");
+    setPushStatus("Notificaciones activadas para "+(pushLocation.name||"tu ubicación")+". Este teléfono quedó registrado.");
     const testButton=document.getElementById("push-test-button");if(testButton)testButton.disabled=false;
     button.textContent="Notificaciones activadas";
   }catch(error){
@@ -198,64 +187,38 @@ async function enablePushNotifications(){
     button.textContent="Reintentar activación";
   }finally{button.disabled=false;}
 }
-async function updateSavedPushLocation(){
+async function syncPushSubscriptionLocation(){
   if(!("serviceWorker" in navigator)||!("Notification" in window)||Notification.permission!=="granted")return;
-  try{
-    const registration=await navigator.serviceWorker.ready;
-    const subscription=await registration.pushManager?.getSubscription();
-    if(!subscription)return;
-    const selected=getSelectedCoordinates();
-    if(!Number.isFinite(selected.lat)||!Number.isFinite(selected.lon))return;
-    const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
-      method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
-      body:JSON.stringify({subscription:subscription.toJSON(),lat:selected.lat,lon:selected.lon,locationName:selected.name||"Ubicación seleccionada"})
-    });
-    if(!response.ok)throw new Error("HTTP "+response.status);
-    const saved=await response.json();
-    if(!saved.ok)throw new Error(saved.error||"No se pudo actualizar la ubicación.");
-    setPushStatus("Notificaciones activas para "+(selected.name||"tu ubicación")+".");
-  }catch(error){console.warn("No se pudo actualizar la ubicación de la suscripción Push:",error);}
+  const location=getSmnAlertLocation();
+  const lat=Number(location?.lat),lon=Number(location?.lon);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  const registration=await navigator.serviceWorker.ready;
+  const subscription=await registration.pushManager?.getSubscription();
+  if(!subscription)return;
+  const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
+    method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
+    body:JSON.stringify({subscription:subscription.toJSON(),lat,lon,locationName:location.name||"Ubicación seleccionada"})
+  });
+  if(!response.ok)throw new Error("No se pudo actualizar la ubicación Push (HTTP "+response.status+").");
 }
+document.addEventListener("climago-location-updated",()=>{
+  syncPushSubscriptionLocation().catch(error=>console.warn("No se pudo sincronizar la ubicación Push:",error));
+});
 document.getElementById("push-enable-button")?.addEventListener("click",enablePushNotifications);
-function pushSubscriptionLocationState(savedLocation,alertLocation){
-  if(!savedLocation)return "legacy";
-  const valid=Number.isFinite(Number(savedLocation.lat))&&Number.isFinite(Number(savedLocation.lon))&&Number.isFinite(alertLocation?.lat)&&Number.isFinite(alertLocation?.lon);
-  if(!valid)return "mismatch";
-  const same=Math.abs(Number(savedLocation.lat)-alertLocation.lat)<0.00001&&Math.abs(Number(savedLocation.lon)-alertLocation.lon)<0.00001;
-  return same?"matched":"mismatch";
-}
 async function restorePushSubscriptionStatus(){
   const button=document.getElementById("push-enable-button");
   const testButton=document.getElementById("push-test-button");
-  if(testButton)testButton.disabled=true;
   if(!("serviceWorker" in navigator)||!("Notification" in window))return;
   try{
     const registration=await navigator.serviceWorker.ready;
     const subscription=await registration.pushManager?.getSubscription();
-    if(!subscription){
-      if(button)button.textContent="Activar notificaciones";
-      return;
-    }
+    if(!subscription)return;
     if(Notification.permission!=="granted"){
       setPushStatus("Hay una suscripción anterior, pero el permiso de notificaciones no está concedido.");
-      if(button)button.textContent="Revisar permisos";
       return;
     }
-    const alertLocation=getSmnAlertLocation();
-    const savedLocation=(()=>{try{return JSON.parse(localStorage.getItem(PUSH_LOCATION_KEY)||"null");}catch{return null;}})();
-    const locationState=pushSubscriptionLocationState(savedLocation,alertLocation);
-    if(locationState==="mismatch"){
-      setPushStatus("La suscripción guardada corresponde a otra ubicación. Reactivá las notificaciones para actualizar la zona.");
-      if(button)button.textContent="Actualizar ubicación de alertas";
-      if(testButton)testButton.disabled=true;
-      return;
-    }
-    if(locationState==="legacy"){
-      setPushStatus("Se detectó una suscripción anterior del navegador. Se conserva y podés comprobar el servidor enviando una prueba.");
-    }else{
-      setPushStatus("El navegador conserva una suscripción para "+(alertLocation.name||"la ubicación principal")+". Verificá el servidor enviando una prueba.");
-    }
-    if(button)button.textContent="Suscripción detectada";
+    setPushStatus("Notificaciones activadas para este teléfono. La suscripción existente fue recuperada.");
+    if(button)button.textContent="Notificaciones activadas";
     if(testButton)testButton.disabled=false;
   }catch(error){console.warn("No se pudo recuperar el estado Push:",error);}
 }
@@ -347,6 +310,7 @@ let lastWeatherRefresh=0;
 async function loadWeather(lat,lon,name){
   const requestId=++weatherRequestId;
   activeCoords={lat,lon,name:name||"Ubicación seleccionada"};
+  document.dispatchEvent(new Event("climago-location-updated"));
   const label=document.getElementById("current-location-label");if(label&&name)label.textContent=`${name} ▾`;
   const source=document.getElementById("weather-updated");if(source)source.textContent="Actualizando datos meteorológicos…";
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,uv_index,precipitation_probability,wind_speed_10m,wind_gusts_10m,surface_pressure,visibility,cloud_cover,dew_point_2m,precipitation,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset&forecast_days=16&timezone=auto`;
@@ -841,6 +805,7 @@ function normalizeWorkerCapResponse(payload,now=Date.now()){
     downloaded:Number(cap.downloadedDocuments??cap.diagnostics?.documentsDownloaded??0)
   };
 }
+
 let smnAlertsRequest=0;
 async function loadOfficialAlerts(){
   const activeHost=document.getElementById("smn-alerts-active");
