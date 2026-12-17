@@ -68,6 +68,7 @@ function setup({ subscribeOutcomes = [], saveOutcomes = [] } = {}) {
     setPushStatus: message => calls.status.push(message),
     getSmnAlertLocation: () => ({ lat: -31.4, lon: -64.2, name: "Córdoba" }),
     getPushApplicationServerKey: async () => newKey,
+    samePushKey: (a, b) => Boolean(a && b && a.length === b.length && a.every((byte, index) => byte === b[index])),
     savePushSubscription: async () => {
       calls.saves++;
       const outcome = saveOutcomes.shift();
