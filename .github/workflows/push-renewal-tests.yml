@@ -1,0 +1,17 @@
+name: Push renewal controlled tests
+on:
+  push:
+    branches: [fix/vapid-key-rotation-2026-12-17]
+    paths: ["app.js", "tests/push-renewal.test.mjs", ".github/workflows/push-renewal-tests.yml"]
+  pull_request:
+    branches: [work/alertas-geografia-integracion-2026-11-17]
+    paths: ["app.js", "tests/push-renewal.test.mjs", ".github/workflows/push-renewal-tests.yml"]
+jobs:
+  push-renewal-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/push-renewal.test.mjs
