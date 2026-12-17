@@ -62,7 +62,7 @@ function setup({ subscribeOutcomes = [], saveOutcomes = [] } = {}) {
   };
   const deps = {
     document,
-    window: { Notification: {} },
+    window: { Notification: {}, PushManager: {} },
     Notification: { permission: "granted" },
     navigator: { serviceWorker: { ready: Promise.resolve({ pushManager }) } },
     setPushStatus: message => calls.status.push(message),
