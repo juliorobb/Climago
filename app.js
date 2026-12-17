@@ -147,56 +147,84 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.
 const PUSH_WORKER_URL="https://push-notifications-infra-climago-smn.juliorobbles01.workers.dev";
 function setPushStatus(message){const el=document.getElementById("push-subscription-status");if(el)el.textContent=message;}
 function base64UrlToBytes(value){
+  if(typeof value!=="string"||!/^[A-Za-z0-9_-]+$/.test(value))throw new Error("La clave pública VAPID no tiene formato Base64URL válido.");
   const padding="=".repeat((4-value.length%4)%4);
   const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
   const raw=atob(base64),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   return bytes;
 }
+function samePushKey(a,b){return Boolean(a&&b&&a.length===b.length&&a.every((byte,index)=>byte===b[index]));}
+async function getPushApplicationServerKey(){
+  const response=await fetch(PUSH_WORKER_URL+"/?resource=push-public-key",{headers:{Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("No se pudo obtener la clave pública del servidor (HTTP "+response.status+").");
+  const data=await response.json();
+  if(!data.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
+  const bytes=base64UrlToBytes(data.publicKey);
+  if(bytes.length!==65||bytes[0]!==4)throw new Error("La clave pública VAPID no es un punto P-256 sin comprimir de 65 bytes.");
+  return bytes;
+}
+async function savePushSubscription(subscription,location){
+  const lat=Number(location?.lat),lon=Number(location?.lon);
+  const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
+    method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
+    body:JSON.stringify({subscription:subscription.toJSON(),lat,lon,locationName:location.name||"Ubicación seleccionada"})
+  });
+  const saved=await response.json().catch(()=>({}));
+  if(!response.ok||!saved.ok)throw new Error(saved.error||"No se pudo guardar la suscripción (HTTP "+response.status+").");
+}
 async function enablePushNotifications(){
   const button=document.getElementById("push-enable-button");
   if(!("Notification" in window)){setPushStatus("Este navegador no admite notificaciones web.");return;}
   if(!("serviceWorker" in navigator)||!("PushManager" in window)){setPushStatus("Este navegador no admite notificaciones Push.");return;}
-  button.disabled=true;button.textContent="Configurando…";
+  if(button){button.disabled=true;button.textContent="Configurando…";}
   try{
     let permission=Notification.permission;
     if(permission==="default")permission=await Notification.requestPermission();
     if(permission!=="granted"){setPushStatus(permission==="denied"?"El permiso fue bloqueado. Habilitalo en los ajustes del navegador.":"No se concedió el permiso para notificaciones.");return;}
-    const registration=await navigator.serviceWorker.ready;
-    if(!registration.pushManager)throw new Error("El servicio Push no está disponible en este dispositivo.");
-    const keyResponse=await fetch(PUSH_WORKER_URL+"/?resource=push-public-key",{headers:{Accept:"application/json"},cache:"no-store"});
-    if(!keyResponse.ok)throw new Error("No se pudo obtener la clave pública del servidor (HTTP "+keyResponse.status+").");
-    const keyData=await keyResponse.json();
-    if(!keyData.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
-    const expectedApplicationServerKey=base64UrlToBytes(keyData.publicKey);
-    let subscription=await registration.pushManager.getSubscription();
-    if(subscription){
-      const currentKey=subscription.options?.applicationServerKey;
-      const currentBytes=currentKey?new Uint8Array(currentKey):null;
-      const keyMatches=Boolean(currentBytes&&currentBytes.length===expectedApplicationServerKey.length&&currentBytes.every((byte,index)=>byte===expectedApplicationServerKey[index]));
-      if(!keyMatches){
-        const removed=await subscription.unsubscribe();
-        if(!removed)throw new Error("No se pudo renovar la suscripción Push anterior. No se modificó el registro del servidor.");
-        subscription=null;
-      }
-    }
-    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expectedApplicationServerKey});
     const pushLocation=getSmnAlertLocation();
     const pushLat=Number(pushLocation?.lat),pushLon=Number(pushLocation?.lon);
     if(!Number.isFinite(pushLat)||!Number.isFinite(pushLon))throw new Error("La ubicación principal no tiene coordenadas válidas. Actualizá sus datos en Mis lugares.");
-    const saveResponse=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
-      method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
-      body:JSON.stringify({subscription:subscription.toJSON(),lat:pushLat,lon:pushLon,locationName:pushLocation.name||"Ubicación seleccionada"})
-    });
-    const saved=await saveResponse.json().catch(()=>({}));
-    if(!saveResponse.ok||!saved.ok)throw new Error(saved.error||"No se pudo guardar la suscripción (HTTP "+saveResponse.status+").");
+    const expectedKey=await getPushApplicationServerKey();
+    const registration=await navigator.serviceWorker.ready;
+    if(!registration.pushManager)throw new Error("El servicio Push no está disponible en este dispositivo.");
+    let subscription=await registration.pushManager.getSubscription();
+    let previousKey=null;
+    let replacedExisting=false;
+    if(subscription){
+      const currentKey=subscription.options?.applicationServerKey;
+      if(!currentKey)throw new Error("El navegador no permite verificar la clave de la suscripción actual. Se conservó la suscripción sin modificarla.");
+      previousKey=new Uint8Array(currentKey);
+      if(!samePushKey(previousKey,expectedKey)){
+        const removed=await subscription.unsubscribe();
+        if(!removed)throw new Error("No se pudo cancelar la suscripción anterior. No se modificó el registro del servidor.");
+        subscription=null;
+        replacedExisting=true;
+      }
+    }
+    try{
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expectedKey});
+      await savePushSubscription(subscription,pushLocation);
+    }catch(activationError){
+      if(replacedExisting&&previousKey){
+        try{
+          const restored=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:previousKey});
+          await savePushSubscription(restored,pushLocation);
+          throw new Error("Falló la renovación VAPID y se restauró la suscripción anterior. Detalle: "+String(activationError?.message||activationError));
+        }catch(rollbackError){
+          if(String(rollbackError?.message||rollbackError).startsWith("Falló la renovación VAPID y se restauró"))throw rollbackError;
+          throw new Error("Falló la renovación VAPID y también la restauración de la suscripción anterior. Error de renovación: "+String(activationError?.message||activationError)+". Error de restauración: "+String(rollbackError?.message||rollbackError));
+        }
+      }
+      throw activationError;
+    }
     setPushStatus("Notificaciones activadas para "+(pushLocation.name||"tu ubicación")+". Este teléfono quedó registrado.");
     const testButton=document.getElementById("push-test-button");if(testButton)testButton.disabled=false;
-    button.textContent="Notificaciones activadas";
+    if(button)button.textContent="Notificaciones activadas";
   }catch(error){
     setPushStatus("No se pudieron activar las notificaciones: "+String(error?.message||error));
-    button.textContent="Reintentar activación";
-  }finally{button.disabled=false;}
+    if(button)button.textContent="Reintentar activación";
+  }finally{if(button)button.disabled=false;}
 }
 async function syncPushSubscriptionLocation(){
   if(!("serviceWorker" in navigator)||!("Notification" in window)||Notification.permission!=="granted")return;
@@ -206,11 +234,15 @@ async function syncPushSubscriptionLocation(){
   const registration=await navigator.serviceWorker.ready;
   const subscription=await registration.pushManager?.getSubscription();
   if(!subscription)return;
-  const response=await fetch(PUSH_WORKER_URL+"/?resource=subscribe",{
-    method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},
-    body:JSON.stringify({subscription:subscription.toJSON(),lat,lon,locationName:location.name||"Ubicación seleccionada"})
-  });
-  if(!response.ok)throw new Error("No se pudo actualizar la ubicación Push (HTTP "+response.status+").");
+  const expectedKey=await getPushApplicationServerKey();
+  const currentKey=subscription.options?.applicationServerKey;
+  if(!currentKey||!samePushKey(new Uint8Array(currentKey),expectedKey)){
+    setPushStatus("La suscripción Push usa una clave VAPID anterior. Tocá «Renovar notificaciones» para actualizarla.");
+    const button=document.getElementById("push-enable-button");if(button)button.textContent="Renovar notificaciones";
+    const testButton=document.getElementById("push-test-button");if(testButton)testButton.disabled=true;
+    return;
+  }
+  await savePushSubscription(subscription,location);
 }
 document.addEventListener("climago-location-updated",()=>{
   syncPushSubscriptionLocation().catch(error=>console.warn("No se pudo sincronizar la ubicación Push:",error));
@@ -228,10 +260,22 @@ async function restorePushSubscriptionStatus(){
       setPushStatus("Hay una suscripción anterior, pero el permiso de notificaciones no está concedido.");
       return;
     }
-    setPushStatus("Notificaciones activadas para este teléfono. La suscripción existente fue recuperada.");
+    const expectedKey=await getPushApplicationServerKey();
+    const currentKey=subscription.options?.applicationServerKey;
+    if(!currentKey||!samePushKey(new Uint8Array(currentKey),expectedKey)){
+      setPushStatus("Hay una suscripción anterior con una clave VAPID distinta. Tocá «Renovar notificaciones» para actualizarla.");
+      if(button)button.textContent="Renovar notificaciones";
+      if(testButton)testButton.disabled=true;
+      return;
+    }
+    setPushStatus("La suscripción Push existente coincide con la clave VAPID actual.");
     if(button)button.textContent="Notificaciones activadas";
     if(testButton)testButton.disabled=false;
-  }catch(error){console.warn("No se pudo recuperar el estado Push:",error);}
+  }catch(error){
+    setPushStatus("No se pudo verificar la suscripción Push actual: "+String(error?.message||error));
+    if(testButton)testButton.disabled=true;
+    console.warn("No se pudo recuperar el estado Push:",error);
+  }
 }
 async function sendPushTest(){
   const button=document.getElementById("push-test-button");
