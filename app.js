@@ -209,12 +209,17 @@ async function enablePushNotifications(){
       if(replacedExisting&&previousKey){
         try{
           const activeSubscription=await registration.pushManager.getSubscription();
-          if(activeSubscription)await activeSubscription.unsubscribe();
+          if(activeSubscription){
+            const removed=await activeSubscription.unsubscribe();
+            if(!removed)throw new Error("No se pudo cancelar la suscripción nueva antes de restaurar la anterior.");
+          }
           const restored=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:previousKey});
           await savePushSubscription(restored,pushLocation);
-          throw new Error("Falló la renovación VAPID y se restauró la suscripción anterior. Detalle: "+String(activationError?.message||activationError));
+          setPushStatus("Falló la renovación VAPID. Se restauró la suscripción anterior, pero puede no recibir avisos con la clave actual. Volvé a intentar la renovación. Detalle: "+String(activationError?.message||activationError));
+          const testButton=document.getElementById("push-test-button");if(testButton)testButton.disabled=true;
+          if(button)button.textContent="Reintentar renovación";
+          return;
         }catch(rollbackError){
-          if(String(rollbackError?.message||rollbackError).startsWith("Falló la renovación VAPID y se restauró"))throw rollbackError;
           throw new Error("Falló la renovación VAPID y también la restauración de la suscripción anterior. Error de renovación: "+String(activationError?.message||activationError)+". Error de restauración: "+String(rollbackError?.message||rollbackError));
         }
       }
