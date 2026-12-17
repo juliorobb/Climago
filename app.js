@@ -168,8 +168,19 @@ async function enablePushNotifications(){
     if(!keyResponse.ok)throw new Error("No se pudo obtener la clave pública del servidor (HTTP "+keyResponse.status+").");
     const keyData=await keyResponse.json();
     if(!keyData.publicKey)throw new Error("El servidor no devolvió la clave pública VAPID.");
+    const expectedApplicationServerKey=base64UrlToBytes(keyData.publicKey);
     let subscription=await registration.pushManager.getSubscription();
-    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(keyData.publicKey)});
+    if(subscription){
+      const currentKey=subscription.options?.applicationServerKey;
+      const currentBytes=currentKey?new Uint8Array(currentKey):null;
+      const keyMatches=Boolean(currentBytes&&currentBytes.length===expectedApplicationServerKey.length&&currentBytes.every((byte,index)=>byte===expectedApplicationServerKey[index]));
+      if(!keyMatches){
+        const removed=await subscription.unsubscribe();
+        if(!removed)throw new Error("No se pudo renovar la suscripción Push anterior. No se modificó el registro del servidor.");
+        subscription=null;
+      }
+    }
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expectedApplicationServerKey});
     const pushLocation=getSmnAlertLocation();
     const pushLat=Number(pushLocation?.lat),pushLon=Number(pushLocation?.lon);
     if(!Number.isFinite(pushLat)||!Number.isFinite(pushLon))throw new Error("La ubicación principal no tiene coordenadas válidas. Actualizá sus datos en Mis lugares.");
