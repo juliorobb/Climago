@@ -208,6 +208,8 @@ async function enablePushNotifications(){
     }catch(activationError){
       if(replacedExisting&&previousKey){
         try{
+          const activeSubscription=await registration.pushManager.getSubscription();
+          if(activeSubscription)await activeSubscription.unsubscribe();
           const restored=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:previousKey});
           await savePushSubscription(restored,pushLocation);
           throw new Error("Falló la renovación VAPID y se restauró la suscripción anterior. Detalle: "+String(activationError?.message||activationError));
